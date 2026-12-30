@@ -271,20 +271,54 @@
     return null;
   }
 
-  // ---- −50% SPENDING CUT TRIAGE SCORING MODEL (LAST BRANCHES ONLY) ----
-  const CUT_COLORS = ['#ef4444', '#f59e0b', '#22c55e']; // 0=Red (cut first), 1=Yellow (cut 2nd), 2=Green (cut last)
-  const CUT_LABELS = [
-    '🔴 Griezt 1. kārtā (vismazāk svarīgais)',
-    '🟡 Griezt 2. kārtā (līdz −50% mērķim)',
-    '🟢 Aizsargāt / griezt pēdējo (kritiskais 50%)',
+  // ---- CONTINUOUS RED -> ORANGE -> YELLOW -> LIME -> GREEN ESSENTIALITY SPECTRUM (LAST BRANCHES ONLY) ----
+  // No forced cut quota — every last branch is scored independently (0 = cut immediately .. 100 = protect)
+  const GRAD_STOPS = [
+    [0,   220, 38,  38],  // #dc2626 Deep Crimson Red (cut immediately)
+    [25,  249, 115, 22],  // #f97316 Vibrant Orange (high cut priority)
+    [50,  234, 179, 8],   // #eab308 Warm Golden Yellow (review / trim)
+    [75,  132, 204, 22],  // #84cc16 Fresh Lime Green (important core)
+    [100, 22,  163, 74],  // #16a34a Deep Emerald Green (critical / protect)
   ];
 
-  // Computes a principled essentiality score (0 = cut first .. 100 = protect / cut last) + reason for a leaf tuple
+  function scoreToGradientColor(score) {
+    const s = Math.max(0, Math.min(100, score));
+    for (let i = 0; i < GRAD_STOPS.length - 1; i++) {
+      const a = GRAD_STOPS[i];
+      const b = GRAD_STOPS[i + 1];
+      if (s >= a[0] && s <= b[0]) {
+        const t = (s - a[0]) / (b[0] - a[0]);
+        const r = Math.round(a[1] + (b[1] - a[1]) * t);
+        const g = Math.round(a[2] + (b[2] - a[2]) * t);
+        const bl = Math.round(a[3] + (b[3] - a[3]) * t);
+        return `rgb(${r},${g},${bl})`;
+      }
+    }
+    return 'rgb(22,163,74)';
+  }
+
+  function scoreToBand(score) {
+    if (score <= 30) return 0; // Griezt vispirms (Red / Red-Orange)
+    if (score <= 55) return 1; // Samazināt / pārskatīt (Orange / Amber)
+    if (score <= 78) return 2; // Optimizēt (Yellow / Lime)
+    return 3;                  // Saglabāt (Green / Emerald)
+  }
+
+  function scoreToLabel(score) {
+    if (score <= 15) return 'Griezt nekavējoties';
+    if (score <= 30) return 'Griezt vispirms';
+    if (score <= 45) return 'Būtiski samazināt';
+    if (score <= 58) return 'Pārskatīt un optimizēt';
+    if (score <= 74) return 'Svarīga pamatfunkcija';
+    if (score <= 88) return 'Augsta prioritāte — saglabāt';
+    return 'Kritiski svarīgs — neaizskart';
+  }
+
+  // Computes an independent, deeply nuanced essentiality score (0..100) + rationale for every leaf tuple
   function scoreLeafTuple(r) {
     const D = state.dict;
     const mCode = D.ministries[r[0]][0];
     const instCode = D.institutions[r[1]][0];
-    const instName = D.institutions[r[1]][1].toLowerCase();
     const progName = D.programs[r[2]][1].toLowerCase();
     const subName = D.subprograms[r[3]][1].toLowerCase();
     const projName = D.projects[r[4]][1].toLowerCase();
@@ -295,146 +329,128 @@
     const e7Name = D.ekk7[r[8]][1].toLowerCase();
     const fullText = `${progName} ${subName} ${projName}`;
 
-    // 1. Base score by COFOG function (essential public survival vs discretionary)
-    let score = 45;
+    // 1. Nuanced baseline by COFOG public function
+    let score = 46;
     let reason = 'Vispārējs valsts funkcijas izdevums';
     switch (cofog1) {
       case '02.000': score = 88; reason = 'Valsts aizsardzība un nacionālā drošība'; break;
-      case '07.000': score = 86; reason = 'Veselības aprūpe un dzīvībai kritiski medicīnas pakalpojumi'; break;
-      case '03.000': score = 79; reason = 'Sabiedriskā kārtība, policija, ugunsdzēsība, robežsardze un tiesas'; break;
-      case '10.000': score = 74; reason = 'Sociālā aizsardzība un pensiju sistēma'; break;
-      case '09.000': score = 62; reason = 'Izglītības nodrošināšana un pedagogu atalgojums'; break;
-      case '01.000': score = 35; reason = 'Vispārējie valdības un administratīvie dienesti'; break;
-      case '05.000': score = 30; reason = 'Vides aizsardzības projekti un uzraudzība'; break;
-      case '06.000': score = 28; reason = 'Teritoriju un mājokļu apsaimniekošanas programmas'; break;
-      case '04.000': score = 25; reason = 'Ekonomiskā darbība, nozaru atbalsts un komersantu subsīdijas'; break;
-      case '08.000': score = 18; reason = 'Kultūra, mediji, sports un atpūta — krīzē samazināms vispirms'; break;
+      case '07.000': score = 86; reason = 'Veselības aprūpe un medicīnas pakalpojumi'; break;
+      case '03.000': score = 79; reason = 'Sabiedriskā kārtība, policija, glābšana un tiesu sistēma'; break;
+      case '10.000': score = 72; reason = 'Sociālā aizsardzība un pabalstu sistēma'; break;
+      case '09.000': score = 63; reason = 'Izglītības nodrošināšana un skolu darbs'; break;
+      case '01.000': score = 38; reason = 'Vispārējie valdības un administrācijas izdevumi'; break;
+      case '05.000': score = 31; reason = 'Vides aizsardzības programmas un uzraudzība'; break;
+      case '06.000': score = 27; reason = 'Teritoriju un mājokļu apsaimniekošanas atbalsts'; break;
+      case '04.000': score = 24; reason = 'Ekonomiskā darbība, nozaru atbalsts un komersantu subsīdijas'; break;
+      case '08.000': score = 16; reason = 'Kultūra, mediji, sports un atpūta — krīzē samazināms vispirms'; break;
     }
 
-    // 2. Ministry & critical institution refinements
-    if (mCode === '10') { score = Math.max(score, 86); } // Aizsardzība
-    if (mCode === '29') { score = Math.max(score, 84); } // Veselība
-    if (instCode === '0649') { score += 10; reason = 'Neatliekamā medicīniskā palīdzība (NMPD) — kritiska glābšana'; }
-    if (instCode === '0674') { score += 6; reason = 'NVD veselības aprūpes un zāļu apmaksa'; }
-    if (instCode === '0091' || instCode === '0126' || instCode === '0144') { score += 6; reason = 'Iekšējās drošības dienests (VP / VRS / VUGD)'; }
-    if (instCode === '0020' || instCode === '0092' || instCode === '0486') { score += 8; reason = 'Valsts drošības un izlūkošanas dienests'; }
-    if (mCode === '62') { score = 68; reason = 'Mērķdotācijas pašvaldībām (galvenokārt pedagogu algas)'; }
-    if (mCode === '64') { score = 46; reason = 'Pašvaldību finanšu izlīdzināšanas dotācija'; }
-    if (mCode === '46' || mCode === '47' || mCode === '08') { score -= 12; reason = 'Sabiedriskie mediji, regulators vai integrācijas granti'; }
-    if (instCode === '0323' || instCode === '0045') { score -= 10; reason = 'Lauku / uzņēmējdarbības atbalsta maksājumi (LAD / LIAA)'; }
-    if (instCode === '0052') { score -= 12; reason = 'ES fondu un projektu administrētie maksājumi (CFLA)'; }
+    // 2. Ministry & institution-specific judgement
+    if (mCode === '10') score = Math.max(score, 86);
+    if (mCode === '29') score = Math.max(score, 84);
+    if (instCode === '0649') { score = 95; reason = 'Neatliekamā medicīniskā palīdzība (NMPD) — dzīvību glābšana'; }
+    else if (instCode === '0674') { score = 89; reason = 'NVD valsts apmaksātā veselības aprūpe un kompensējamās zāles'; }
+    else if (instCode === '0144') { score = 88; reason = 'VUGD ugunsdzēsība un glābšanas dienests'; }
+    else if (instCode === '0126') { score = 87; reason = 'Valsts robežsardze un ārējās robežas apsardzība'; }
+    else if (instCode === '0091') { score = 84; reason = 'Valsts policija — sabiedriskā drošība un kārtība'; }
+    else if (instCode === '0020' || instCode === '0092' || instCode === '0486') { score = 88; reason = 'Valsts drošības un izlūkošanas dienests (MIDD / VDD / SAB)'; }
+    else if (instCode === '0056' || instCode === '0051') { score = 71; reason = 'Ieņēmumu iekasēšana un valsts finanšu pārvaldība (VID / Valsts kase)'; }
+    else if (instCode === '0458' || instCode === '0584' || mCode === '28' || mCode === '30') { score = 73; reason = 'Tiesu vara un prokuratūra — tiesiskuma pamats'; }
+    else if (mCode === '24' || mCode === '04') { score = 70; reason = 'Valsts kontrole / KNAB — publisko līdzekļu uzraudzība'; }
+    else if (mCode === '62') { score = 70; reason = 'Mērķdotācijas pašvaldībām (galvenokārt skolotāju algas)'; }
+    else if (mCode === '64') { score = 48; reason = 'Pašvaldību finanšu izlīdzināšanas dotācija'; }
+    else if (mCode === '46' || mCode === '47') { score = 15; reason = 'Sabiedrisko mediju un regulatora (SEPLP / NEPLP) finansējums'; }
+    else if (mCode === '08') { score = 12; reason = 'Sabiedrības integrācijas fonda (SIF) projektu granti'; }
+    else if (instCode === '0536') { score = 13; reason = 'Valsts kultūrkapitāla fonda (VKKF) granti'; }
+    else if (instCode === '0323') { score = 22; reason = 'Lauku atbalsta dienesta (LAD) lauksaimniecības subsīdijas'; }
+    else if (instCode === '0045') { score = 19; reason = 'LIAA uzņēmējdarbības un eksporta atbalsta programmas'; }
+    else if (instCode === '0052') { score = 26; reason = 'CFLA administrētie ES fondu un Atveseļošanas fonda maksājumi'; }
+    else if (mCode === '02' || mCode === '01' || mCode === '03') { score = 41; reason = 'Augstāko valsts varas institūciju un kanceleju uzturēšana'; }
+    else if (mCode === '20') { score = 28; reason = 'Klimata un enerģētikas atbalsta shēmas un projekti'; }
 
-    // 3. EKK 4 & EKK 7 fine-grained economic adjustments
+    // 3. EKK 4 & EKK 7 fine-grained economic judgement
     if (e4Code === '4000') {
-      score = 94;
-      reason = 'Valsts parāda procentu maksājumi — neizpilde radītu valsts maksātnespēju';
+      score = 97;
+      reason = 'Valsts parāda procentu maksājumi — neizpilde izraisītu maksātnespēju';
     } else if (e7Code === '6211' || e7Code === '6212' || e7Code === '6213' || e7Code === '6214') {
-      score = 90;
-      reason = 'Vecuma, invaliditātes un apgādnieka zaudējuma pensijas — pamatiztika';
+      score = 94;
+      reason = 'Vecuma, invaliditātes un apgādnieka zaudējuma pensijas — iedzīvotāju pamatiztika';
     } else if (e4Code === '6000') {
-      // Other social benefits (maternity, sickness, unemployment, family, special)
-      if (e7Name.includes('vecuma') || e7Name.includes('invaliditāt') || e7Name.includes('slimības')) {
-        score = 84;
+      if (e7Name.includes('slimības') || e7Name.includes('invaliditāt') || e7Name.includes('maternitāt')) {
+        score = 80;
         reason = 'Kritiskie sociālās apdrošināšanas pabalsti';
+      } else if (e7Name.includes('speciāliem lēmumiem') || e7Name.includes('izdienas')) {
+        score = 44;
+        reason = 'Speciālās un izdienas pensijas — iespējama pakāpeniska pārskatīšana';
       } else {
-        score = 56;
-        reason = 'Pārējie sociālie pabalsti un kompensācijas (iespējama mērķēšana)';
+        score = 54;
+        reason = 'Pārējie sociālie pabalsti un kompensācijas (iespējama precīzāka mērķēšana)';
       }
     } else if (e4Code === '7600') {
-      score = 52;
-      reason = 'Obligātās iemaksas ES budžetā (pārskatāmas tikai starpvalstu līmenī)';
+      score = 51;
+      reason = 'Obligātās iemaksas ES budžetā (pārskatāmas tikai ES līmenī)';
     } else if (e4Code === '7700') {
-      score -= 26;
-      reason = 'Starptautiskās sadarbības iemaksas un ārvalstu palīdzība';
+      score -= 24;
+      reason = 'Starptautiskās sadarbības ziedojumi un brīvprātīgās iemaksas';
     } else if (e4Code === '3000') {
       if (mCode === '29') {
-        score += 6;
-        reason = 'Valsts apmaksāti veselības pakalpojumi un slimnīcu finansējums';
+        score = Math.max(score, 89);
+        reason = 'Valsts apmaksāti slimnīcu un veselības pakalpojumi';
+      } else if (mCode === '17' && (e7Code === '3310' || e7Code === '3261')) {
+        score = 34;
+        reason = 'Sabiedriskā transporta dotācijas komersantiem (iespējama maršrutu optimizācija)';
       } else {
-        score -= 18;
+        score -= 16;
         reason = 'Subsīdijas un dotācijas komersantiem, biedrībām vai nozarēm';
       }
     } else if (e4Code === '5000' || e4Code === '9580' || e4Code === '9590' || e4Code === '9710' || e4Code === '9720') {
       if (mCode === '10' || fullText.includes('robežas')) {
-        score += 4;
-        reason = 'Aizsardzības vai valsts robežas kritiskā infrastruktūra';
+        score = Math.max(score, 87);
+        reason = 'Valsts aizsardzības vai ārējās robežas kritiskā infrastruktūra';
+      } else if (mCode === '29') {
+        score -= 10;
+        reason = 'Veselības nozares kapitālieguldījumi — daļu var pārcelt uz vēlāku laiku';
       } else {
         score -= 18;
-        reason = 'Kapitālieguldījumi un jauna būvniecība — taupības gadījumā atliekami';
+        reason = 'Jauna būvniecība un kapitālieguldījumi — taupības režīmā atliekami';
       }
     }
 
-    // Specific discretionary EKK7 codes (overhead, travel, PR, bonuses, consulting, office supplies)
-    if (e7Code === '2520') { score -= 35; reason = 'Sankcijas un soda maksājumi'; }
-    else if (e7Code === '2231' || e7Code === '2314') { score -= 30; reason = 'Sabiedrisko aktivitāšu, pasākumu un reprezentācijas izdevumi'; }
-    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') { score -= 26; reason = 'Komandējumi, dienas naudas un darba braucieni'; }
-    else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
-      if (mCode !== '10' && mCode !== '14' && mCode !== '29') {
-        score -= 22;
-        reason = 'Administratīvās piemaksas, prēmijas un papildu atlīdzība';
-      }
+    // Specific EKK7 operational & overhead codes
+    if (e7Code === '2520') { score = 4; reason = 'Sankcijas un soda maksājumi — pilnībā novēršami tēriņi'; }
+    else if (e7Code === '2231' || e7Code === '2314') { score = Math.min(score, 8); reason = 'Sabiedrisko aktivitāšu, reprezentācijas un pasākumu izdevumi'; }
+    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') {
+      score = Math.min(score - 24, mCode === '11' || mCode === '10' ? 42 : 13);
+      reason = 'Komandējumi, dienas naudas un darba braucieni';
+    } else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
+      if (mCode === '10' || mCode === '14' || mCode === '29') score -= 8;
+      else { score -= 22; reason = 'Administratīvās piemaksas, prēmijas un papildu atlīdzība'; }
     } else if (e7Code === '2235' || e7Code === '2239' || e7Code === '2311' || e7Code === '2312' || e7Code === '2400') {
-      score -= 20;
-      reason = 'Mācību, konsultāciju, biroja preču vai inventāra tēriņi';
+      score -= 18;
+      reason = 'Mācību, konsultāciju, biroja preču, inventāra vai periodikas tēriņi';
+    } else if (e7Code === '2246') {
+      score = Math.max(score, 54);
+      reason = 'Autoceļu un ielu uzturēšana — kritiska uzturēšana, bet apjomu var pielāgot';
     } else if (e7Code === '2250') {
-      score -= 12;
-      reason = 'IT ārpakalpojumi un sistēmu attīstība (iespējama konsolidācija)';
+      score -= 11;
+      reason = 'IT pakalpojumi un sistēmu izstrāde (iespējama konsolidācija)';
     } else if (e7Code === '2221' || e7Code === '2222' || e7Code === '2223' || e7Code === '2322') {
-      if (mCode === '10' || mCode === '14' || mCode === '29') score += 6;
+      if (mCode === '10' || mCode === '14' || mCode === '29') score = Math.min(96, score + 5);
     }
 
-    // Project-specific refinements
+    // Specific megaprojects & EU funds
     if (fullText.includes('rail baltica')) {
-      score -= 20;
-      reason = 'Rail Baltica megaprojekts — liels kapitālieguldījums, ko iespējams apturēt/pārskatīt';
+      score = 10;
+      reason = 'Rail Baltica megaprojekts — milzīgs kapitālieguldījums, ko iespējams apturēt vai pārskatīt';
     } else if (isProj && mCode !== '10' && mCode !== '29' && !fullText.includes('robežas')) {
-      score -= 10;
+      score -= 8;
       if (fullText.includes('atveseļošan') || fullText.includes('anm')) {
-        reason = 'ES / ANM projektu līdzfinansējums — iespējams pārskatīt prioritātes';
+        reason = 'ES / Atveseļošanas fonda projektu finansējums — iespējams pārdalīt prioritātes';
       }
     }
 
-    // Clamp cleanly to [1, 99] + deterministic micro tie-breaker from indices so 25%/50% cutoffs split smoothly
-    const tie = ((r[0] * 31 + r[1] * 17 + r[8] * 13 + r[4] * 7) % 100) * 0.009;
-    score = Math.max(1, Math.min(99, score)) + tie;
+    score = Math.max(1, Math.min(99, Math.round(score)));
     return { score, reason };
-  }
-
-  // Computes global 25% (Red) and 50% (Red+Yellow) score thresholds across the ENTIRE state budget
-  function computeGlobalCutThresholds(leaves) {
-    const valIdx = state.cons === 'neto' ? 10 : 11;
-    const btFilter = state.btype;
-    const btypes = state.dict.btypes;
-    const scored = [];
-    let totalPos = 0;
-    for (let i = 0; i < leaves.length; i++) {
-      const r = leaves[i];
-      if (btFilter !== 'ALL' && btypes[r[9]][0] !== btFilter) continue;
-      const v = r[valIdx];
-      if (v <= 0) continue;
-      const { score } = scoreLeafTuple(r);
-      scored.push({ score, v });
-      totalPos += v;
-    }
-    scored.sort((a, b) => a.score - b.score);
-    const target25 = totalPos * 0.25;
-    const target50 = totalPos * 0.50;
-    let cum = 0;
-    let redMax = 40;
-    let yellowMax = 72;
-    let found25 = false;
-    for (let i = 0; i < scored.length; i++) {
-      cum += scored[i].v;
-      if (!found25 && cum >= target25) {
-        redMax = scored[i].score;
-        found25 = true;
-      }
-      if (cum >= target50) {
-        yellowMax = scored[i].score;
-        break;
-      }
-    }
-    return { redMax, yellowMax };
   }
 
   // ---- BUILD FULL ZERO-GROUPING TREE ----
@@ -481,11 +497,6 @@
       childrenMap: new Map(),
       children: [],
     };
-
-    // Compute global −50% cut thresholds when scenario is active
-    if (state.cutScenario) {
-      state.cutThresholds = computeGlobalCutThresholds(leaves);
-    }
 
     // Pass 1: aggregate all matching leaves down the exact active tree (NO grouping!)
     let negSum = 0;
@@ -568,11 +579,11 @@
 
     state.totalStateCents = totalState;
 
-    // Pass 2: finalize sorted child arrays & apply −50% scenario colors/ordering ON LAST COLUMN ONLY!
+    // Pass 2: finalize sorted child arrays & apply continuous Red->Green gradient ON LAST COLUMN ONLY!
     let totalNodes = 0;
     let totalLeaves = 0;
     const cols = Array.from({ length: pipe.length }, () => []);
-    const tierTotals = [0, 0, 0];
+    const tierTotals = [0, 0, 0, 0];
 
     function finalize(node) {
       totalNodes++;
@@ -582,21 +593,17 @@
         if (state.cutScenario && node.col === lastColIdx) {
           const avgScore = node.cutScoreSum / Math.max(1, node.value);
           node.cutScore = avgScore;
-          const tier = avgScore <= state.cutThresholds.redMax ? 0
-            : avgScore <= state.cutThresholds.yellowMax ? 1 : 2;
-          node.cutTier = tier;
-          node.color = CUT_COLORS[tier];
-          tierTotals[tier] += node.value;
+          node.cutTier = scoreToBand(avgScore);
+          node.cutColor = scoreToGradientColor(avgScore);
+          node.color = node.cutColor;
+          tierTotals[node.cutTier] += node.value;
         }
       } else {
         const list = Array.from(node.childrenMap.values()).filter(ch => ch.value > 0);
         for (let i = 0; i < list.length; i++) finalize(list[i]);
-        // When −50% scenario is ON, arrange LAST COLUMN children in Red -> Yellow -> Green priority order!
+        // When spectrum mode is ON, arrange LAST COLUMN children smoothly from Red (0) -> Orange -> Yellow -> Lime -> Green (100)!
         if (state.cutScenario && node.col === lastColIdx - 1) {
-          list.sort((a, b) => {
-            if (a.cutTier !== b.cutTier) return a.cutTier - b.cutTier;
-            return (a.cutScore - b.cutScore) || (b.value - a.value);
-          });
+          list.sort((a, b) => (a.cutScore - b.cutScore) || (b.value - a.value));
         } else {
           list.sort((a, b) => b.value - a.value);
         }
@@ -1557,7 +1564,7 @@
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
         ${KIND_NAMES[n.kind] || n.kind}${n.code ? ' · Kods: ' + escHtml(n.code) : ''}${n.children.length ? ' · Sadalās ' + n.children.length + ' daļās' : ' · Gala pozīcija'}
       </div>
-      ${state.cutScenario && n.cutTier != null ? `<div style="margin-top:6px;padding:5px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border-left:3px solid ${CUT_COLORS[n.cutTier]};font-size:11px"><strong>${CUT_LABELS[n.cutTier]}</strong><div style="color:var(--text-dim);margin-top:2px">${escHtml(n.cutReason)} (prioritāte: ${Math.round(n.cutScore)}/100)</div></div>` : ''}
+      ${state.cutScenario && n.cutScore != null ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.48);border-left:3.5px solid ${n.cutColor};font-size:11px"><strong style="color:${n.cutColor}">${scoreToLabel(n.cutScore)} (${Math.round(n.cutScore)}/100)</strong><div style="color:var(--text-dim);margin-top:2px">${escHtml(n.cutReason)}</div></div>` : ''}
       ${person ? `<div class="tt-person"><span>Atbildīgā amatpersona</span>👤 ${escHtml(person)}</div>` : ''}
       ${n.col > 0 && n.children.length > 0 ? `<div class="tt-hint">💡 Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
     `;
@@ -1717,12 +1724,13 @@
         </div>
       </div>` : `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">✅ Šī ir visdetalizētākā pieejamā Valsts kases izdevumu gala pozīcija (0,01 € precizitāte).</div>`;
 
-    const cutCardHtml = (state.cutScenario && node.cutTier != null) ? `
-      <div class="cut-badge-card tier-${node.cutTier}">
+    const cutCardHtml = (state.cutScenario && node.cutScore != null) ? `
+      <div class="cut-badge-card" style="border-color:${node.cutColor}">
         <div class="cut-badge-head">
-          <span>${CUT_LABELS[node.cutTier]}</span>
-          <span class="mono" style="font-size:11px;opacity:0.85">${Math.round(node.cutScore)}/100</span>
+          <span style="color:${node.cutColor}">${scoreToLabel(node.cutScore)}</span>
+          <span class="mono" style="font-size:11.5px;color:${node.cutColor}">${Math.round(node.cutScore)}/100</span>
         </div>
+        <div class="cut-meter"><div class="cut-meter-dot" style="left:${Math.max(2, Math.min(98, node.cutScore)).toFixed(1)}%"></div></div>
         <div class="cut-badge-reason">${escHtml(node.cutReason)}</div>
       </div>` : '';
 
@@ -2123,17 +2131,17 @@
     document.getElementById('kpiCounts').textContent = `${tree.totalNodes.toLocaleString('lv-LV')} mezgli · ${tree.totalLeaves.toLocaleString('lv-LV')} gala zari`;
     document.getElementById('minimapNodes').textContent = `${tree.cols.length} kol. · ${tree.totalLeaves.toLocaleString('lv-LV')} zari`;
 
-    // Update −50% scenario bar
+    // Update continuous gradient spectrum bar (natural totals without artificial 50% cap)
     const scBar = document.getElementById('scenarioBar');
     if (scBar) {
       scBar.classList.toggle('hidden', !state.cutScenario);
       if (state.cutScenario && tree.tierTotals) {
-        const [rC, yC, gC] = tree.tierTotals;
+        const [b0, b1, b2, b3] = tree.tierTotals;
         const tot = Math.max(1, tree.root.value);
-        document.getElementById('scRedVal').textContent = `${fmtEurCompact(rC)} (${fmtPct(rC, tot)})`;
-        document.getElementById('scYellowVal').textContent = `${fmtEurCompact(yC)} (${fmtPct(yC, tot)})`;
-        document.getElementById('scCutTotal').textContent = `${fmtEur(rC + yC)} (${fmtPct(rC + yC, tot)})`;
-        document.getElementById('scGreenVal').textContent = `${fmtEurCompact(gC)} (${fmtPct(gC, tot)})`;
+        document.getElementById('scB0Val').textContent = `${fmtEurCompact(b0)} (${fmtPct(b0, tot)})`;
+        document.getElementById('scB1Val').textContent = `${fmtEurCompact(b1)} (${fmtPct(b1, tot)})`;
+        document.getElementById('scB2Val').textContent = `${fmtEurCompact(b2)} (${fmtPct(b2, tot)})`;
+        document.getElementById('scB3Val').textContent = `${fmtEurCompact(b3)} (${fmtPct(b3, tot)})`;
       }
     }
 

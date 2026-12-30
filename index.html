@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -94,10 +94,10 @@
         </select>
       </div>
 
-      <div class="control-group" title="Ieslēgt −50% budžeta samazināšanas scenāriju: iekrāso un sakārto pēdējos zarus (Sarkans = griezt vispirms, Dzeltens = 2. kārtā, Zaļš = griezt pēdējo)">
+      <div class="control-group" title="Ieslēgt taupības prioritāšu spektru: pēdējie zari pakāpeniski iekrāsojas no sarkana (griezt vispirms) caur oranžu un dzeltenu līdz zaļam (saglabāt / griezt pēdējo)">
         <button id="btnCutScenario" class="btn-scenario" aria-pressed="false">
-          <span class="sc-dots" aria-hidden="true"><i class="d-r"></i><i class="d-y"></i><i class="d-g"></i></span>
-          <span>−50% Taupība</span>
+          <span class="sc-grad-bar" aria-hidden="true"></span>
+          <span>Taupības spektrs</span>
         </button>
       </div>
     </div>
@@ -122,24 +122,28 @@
     <div id="colNav" class="col-nav" title="Klikšķini uz kolonnas, lai ātri pārvietotos pa labi/kreisi"></div>
   </div>
 
-  <!-- −50% SPENDING CUT SCENARIO LEGEND BAR (shown only when scenario is active) -->
+  <!-- CONTINUOUS GRADIENT SPENDING CUT SPECTRUM BAR (shown only when scenario is active) -->
   <div id="scenarioBar" class="scenario-bar hidden">
     <div class="sc-summary">
-      <span class="sc-title">✂️ −50% Taupības scenārijs (tikai pēdējie zari):</span>
-      <button class="sc-chip sc-red" data-tier="0" title="Klikšķini, lai izceltu tikai 1. kārtā griežamos izdevumus">
-        <i class="d-r"></i><strong>Griezt 1. kārtā</strong> <span id="scRedVal" class="mono">—</span>
+      <div class="sc-scale-wrap" title="Pakāpeniska krāsu skala tikai pēdējiem zariem: 0 = griezt vispirms, 100 = saglabāt">
+        <span class="sc-scale-lbl">Griezt</span>
+        <span class="sc-scale-grad"></span>
+        <span class="sc-scale-lbl">Saglabāt</span>
+      </div>
+      <button class="sc-chip sc-b0" data-tier="0" title="0–30 punkti: visvieglāk samazināmie / atliekamie tēriņi">
+        <i style="background:#dc2626"></i><strong>Griezt vispirms</strong> <span id="scB0Val" class="mono">—</span>
       </button>
-      <button class="sc-chip sc-yellow" data-tier="1" title="Klikšķini, lai izceltu tikai 2. kārtā griežamos izdevumus">
-        <i class="d-y"></i><strong>Griezt 2. kārtā</strong> <span id="scYellowVal" class="mono">—</span>
+      <button class="sc-chip sc-b1" data-tier="1" title="31–55 punkti: pārskatāmie un optimizējamie tēriņi">
+        <i style="background:#f97316"></i><strong>Samazināt</strong> <span id="scB1Val" class="mono">—</span>
       </button>
-      <span class="sc-cut-total" title="Kopējais 50% samazinājums (Sarkans + Dzeltens)">
-        ✂️ Kopā griežams: <strong id="scCutTotal" class="mono">—</strong>
-      </span>
-      <button class="sc-chip sc-green" data-tier="2" title="Klikšķini, lai izceltu aizsargātos (pēdējos griežamos) izdevumus">
-        <i class="d-g"></i><strong>Griezt pēdējo</strong> <span id="scGreenVal" class="mono">—</span>
+      <button class="sc-chip sc-b2" data-tier="2" title="56–78 punkti: svarīgas pamatfunkcijas (griezt tikai dziļā krīzē)">
+        <i style="background:#eab308"></i><strong>Optimizēt</strong> <span id="scB2Val" class="mono">—</span>
       </button>
+      <button class="sc-chip sc-b3" data-tier="3" title="79–100 punkti: dzīvībai un valsts drošībai kritiskie izdevumi">
+        <i style="background:#16a34a"></i><strong>Saglabāt</strong> <span id="scB3Val" class="mono">—</span>
+      </button>
+      <button id="scClearFilter" class="sc-reset hidden" title="Rādīt visu spektru">Visi</button>
     </div>
-    <button id="scClearFilter" class="sc-reset hidden" title="Rādīt visas krāsas">Rādīt visu</button>
   </div>
   </div>
 
@@ -241,6 +245,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

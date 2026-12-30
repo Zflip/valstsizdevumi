@@ -18,6 +18,9 @@
     depth: 8,              // 4..8 (default 8 = MAXIMUM)
     drillPath: [],         // array of { kind, key, label, filterFn }
     showNames: true,
+    cutScenario: false,    // −50% spending cut triage mode (last branches only: Red / Yellow / Green)
+    cutTierFilter: null,   // null | 0 (Red) | 1 (Yellow) | 2 (Green)
+    cutThresholds: { redMax: 42, yellowMax: 68 },
     tree: null,            // { root, cols: Node[][], width, height, colDefs, totalLeaves, totalNodes, negCount, negSum }
     hoveredNode: null,
     selectedNode: null,
@@ -268,6 +271,172 @@
     return null;
   }
 
+  // ---- −50% SPENDING CUT TRIAGE SCORING MODEL (LAST BRANCHES ONLY) ----
+  const CUT_COLORS = ['#ef4444', '#f59e0b', '#22c55e']; // 0=Red (cut first), 1=Yellow (cut 2nd), 2=Green (cut last)
+  const CUT_LABELS = [
+    '🔴 Griezt 1. kārtā (vismazāk svarīgais)',
+    '🟡 Griezt 2. kārtā (līdz −50% mērķim)',
+    '🟢 Aizsargāt / griezt pēdējo (kritiskais 50%)',
+  ];
+
+  // Computes a principled essentiality score (0 = cut first .. 100 = protect / cut last) + reason for a leaf tuple
+  function scoreLeafTuple(r) {
+    const D = state.dict;
+    const mCode = D.ministries[r[0]][0];
+    const instCode = D.institutions[r[1]][0];
+    const instName = D.institutions[r[1]][1].toLowerCase();
+    const progName = D.programs[r[2]][1].toLowerCase();
+    const subName = D.subprograms[r[3]][1].toLowerCase();
+    const projName = D.projects[r[4]][1].toLowerCase();
+    const isProj = D.projects[r[4]][2] === '1';
+    const cofog1 = D.cofog1[r[5]][0];
+    const e4Code = D.ekk4[r[7]][0].split(' ')[0];
+    const e7Code = D.ekk7[r[8]][0];
+    const e7Name = D.ekk7[r[8]][1].toLowerCase();
+    const fullText = `${progName} ${subName} ${projName}`;
+
+    // 1. Base score by COFOG function (essential public survival vs discretionary)
+    let score = 45;
+    let reason = 'Vispārējs valsts funkcijas izdevums';
+    switch (cofog1) {
+      case '02.000': score = 88; reason = 'Valsts aizsardzība un nacionālā drošība'; break;
+      case '07.000': score = 86; reason = 'Veselības aprūpe un dzīvībai kritiski medicīnas pakalpojumi'; break;
+      case '03.000': score = 79; reason = 'Sabiedriskā kārtība, policija, ugunsdzēsība, robežsardze un tiesas'; break;
+      case '10.000': score = 74; reason = 'Sociālā aizsardzība un pensiju sistēma'; break;
+      case '09.000': score = 62; reason = 'Izglītības nodrošināšana un pedagogu atalgojums'; break;
+      case '01.000': score = 35; reason = 'Vispārējie valdības un administratīvie dienesti'; break;
+      case '05.000': score = 30; reason = 'Vides aizsardzības projekti un uzraudzība'; break;
+      case '06.000': score = 28; reason = 'Teritoriju un mājokļu apsaimniekošanas programmas'; break;
+      case '04.000': score = 25; reason = 'Ekonomiskā darbība, nozaru atbalsts un komersantu subsīdijas'; break;
+      case '08.000': score = 18; reason = 'Kultūra, mediji, sports un atpūta — krīzē samazināms vispirms'; break;
+    }
+
+    // 2. Ministry & critical institution refinements
+    if (mCode === '10') { score = Math.max(score, 86); } // Aizsardzība
+    if (mCode === '29') { score = Math.max(score, 84); } // Veselība
+    if (instCode === '0649') { score += 10; reason = 'Neatliekamā medicīniskā palīdzība (NMPD) — kritiska glābšana'; }
+    if (instCode === '0674') { score += 6; reason = 'NVD veselības aprūpes un zāļu apmaksa'; }
+    if (instCode === '0091' || instCode === '0126' || instCode === '0144') { score += 6; reason = 'Iekšējās drošības dienests (VP / VRS / VUGD)'; }
+    if (instCode === '0020' || instCode === '0092' || instCode === '0486') { score += 8; reason = 'Valsts drošības un izlūkošanas dienests'; }
+    if (mCode === '62') { score = 68; reason = 'Mērķdotācijas pašvaldībām (galvenokārt pedagogu algas)'; }
+    if (mCode === '64') { score = 46; reason = 'Pašvaldību finanšu izlīdzināšanas dotācija'; }
+    if (mCode === '46' || mCode === '47' || mCode === '08') { score -= 12; reason = 'Sabiedriskie mediji, regulators vai integrācijas granti'; }
+    if (instCode === '0323' || instCode === '0045') { score -= 10; reason = 'Lauku / uzņēmējdarbības atbalsta maksājumi (LAD / LIAA)'; }
+    if (instCode === '0052') { score -= 12; reason = 'ES fondu un projektu administrētie maksājumi (CFLA)'; }
+
+    // 3. EKK 4 & EKK 7 fine-grained economic adjustments
+    if (e4Code === '4000') {
+      score = 94;
+      reason = 'Valsts parāda procentu maksājumi — neizpilde radītu valsts maksātnespēju';
+    } else if (e7Code === '6211' || e7Code === '6212' || e7Code === '6213' || e7Code === '6214') {
+      score = 90;
+      reason = 'Vecuma, invaliditātes un apgādnieka zaudējuma pensijas — pamatiztika';
+    } else if (e4Code === '6000') {
+      // Other social benefits (maternity, sickness, unemployment, family, special)
+      if (e7Name.includes('vecuma') || e7Name.includes('invaliditāt') || e7Name.includes('slimības')) {
+        score = 84;
+        reason = 'Kritiskie sociālās apdrošināšanas pabalsti';
+      } else {
+        score = 56;
+        reason = 'Pārējie sociālie pabalsti un kompensācijas (iespējama mērķēšana)';
+      }
+    } else if (e4Code === '7600') {
+      score = 52;
+      reason = 'Obligātās iemaksas ES budžetā (pārskatāmas tikai starpvalstu līmenī)';
+    } else if (e4Code === '7700') {
+      score -= 26;
+      reason = 'Starptautiskās sadarbības iemaksas un ārvalstu palīdzība';
+    } else if (e4Code === '3000') {
+      if (mCode === '29') {
+        score += 6;
+        reason = 'Valsts apmaksāti veselības pakalpojumi un slimnīcu finansējums';
+      } else {
+        score -= 18;
+        reason = 'Subsīdijas un dotācijas komersantiem, biedrībām vai nozarēm';
+      }
+    } else if (e4Code === '5000' || e4Code === '9580' || e4Code === '9590' || e4Code === '9710' || e4Code === '9720') {
+      if (mCode === '10' || fullText.includes('robežas')) {
+        score += 4;
+        reason = 'Aizsardzības vai valsts robežas kritiskā infrastruktūra';
+      } else {
+        score -= 18;
+        reason = 'Kapitālieguldījumi un jauna būvniecība — taupības gadījumā atliekami';
+      }
+    }
+
+    // Specific discretionary EKK7 codes (overhead, travel, PR, bonuses, consulting, office supplies)
+    if (e7Code === '2520') { score -= 35; reason = 'Sankcijas un soda maksājumi'; }
+    else if (e7Code === '2231' || e7Code === '2314') { score -= 30; reason = 'Sabiedrisko aktivitāšu, pasākumu un reprezentācijas izdevumi'; }
+    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') { score -= 26; reason = 'Komandējumi, dienas naudas un darba braucieni'; }
+    else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
+      if (mCode !== '10' && mCode !== '14' && mCode !== '29') {
+        score -= 22;
+        reason = 'Administratīvās piemaksas, prēmijas un papildu atlīdzība';
+      }
+    } else if (e7Code === '2235' || e7Code === '2239' || e7Code === '2311' || e7Code === '2312' || e7Code === '2400') {
+      score -= 20;
+      reason = 'Mācību, konsultāciju, biroja preču vai inventāra tēriņi';
+    } else if (e7Code === '2250') {
+      score -= 12;
+      reason = 'IT ārpakalpojumi un sistēmu attīstība (iespējama konsolidācija)';
+    } else if (e7Code === '2221' || e7Code === '2222' || e7Code === '2223' || e7Code === '2322') {
+      if (mCode === '10' || mCode === '14' || mCode === '29') score += 6;
+    }
+
+    // Project-specific refinements
+    if (fullText.includes('rail baltica')) {
+      score -= 20;
+      reason = 'Rail Baltica megaprojekts — liels kapitālieguldījums, ko iespējams apturēt/pārskatīt';
+    } else if (isProj && mCode !== '10' && mCode !== '29' && !fullText.includes('robežas')) {
+      score -= 10;
+      if (fullText.includes('atveseļošan') || fullText.includes('anm')) {
+        reason = 'ES / ANM projektu līdzfinansējums — iespējams pārskatīt prioritātes';
+      }
+    }
+
+    // Clamp cleanly to [1, 99] + deterministic micro tie-breaker from indices so 25%/50% cutoffs split smoothly
+    const tie = ((r[0] * 31 + r[1] * 17 + r[8] * 13 + r[4] * 7) % 100) * 0.009;
+    score = Math.max(1, Math.min(99, score)) + tie;
+    return { score, reason };
+  }
+
+  // Computes global 25% (Red) and 50% (Red+Yellow) score thresholds across the ENTIRE state budget
+  function computeGlobalCutThresholds(leaves) {
+    const valIdx = state.cons === 'neto' ? 10 : 11;
+    const btFilter = state.btype;
+    const btypes = state.dict.btypes;
+    const scored = [];
+    let totalPos = 0;
+    for (let i = 0; i < leaves.length; i++) {
+      const r = leaves[i];
+      if (btFilter !== 'ALL' && btypes[r[9]][0] !== btFilter) continue;
+      const v = r[valIdx];
+      if (v <= 0) continue;
+      const { score } = scoreLeafTuple(r);
+      scored.push({ score, v });
+      totalPos += v;
+    }
+    scored.sort((a, b) => a.score - b.score);
+    const target25 = totalPos * 0.25;
+    const target50 = totalPos * 0.50;
+    let cum = 0;
+    let redMax = 40;
+    let yellowMax = 72;
+    let found25 = false;
+    for (let i = 0; i < scored.length; i++) {
+      cum += scored[i].v;
+      if (!found25 && cum >= target25) {
+        redMax = scored[i].score;
+        found25 = true;
+      }
+      if (cum >= target50) {
+        yellowMax = scored[i].score;
+        break;
+      }
+    }
+    return { redMax, yellowMax };
+  }
+
   // ---- BUILD FULL ZERO-GROUPING TREE ----
   async function ensureLeaves(year) {
     if (state.leavesCache[year]) return state.leavesCache[year];
@@ -313,11 +482,16 @@
       children: [],
     };
 
+    // Compute global −50% cut thresholds when scenario is active
+    if (state.cutScenario) {
+      state.cutThresholds = computeGlobalCutThresholds(leaves);
+    }
+
     // Pass 1: aggregate all matching leaves down the exact active tree (NO grouping!)
-    // Collect negative adjustments separately so tree sums stay positive while showing exact net
     let negSum = 0;
     let negItems = [];
     const filterChain = state.drillPath;
+    const lastColIdx = pipe.length - 1;
 
     for (let i = 0; i < leaves.length; i++) {
       const r = leaves[i];
@@ -343,6 +517,8 @@
         continue;
       }
 
+      const leafEval = state.cutScenario ? scoreLeafTuple(r) : null;
+
       rootNode.value += v;
       let cur = rootNode;
       for (let c = 1; c < pipe.length; c++) {
@@ -359,6 +535,7 @@
             name: info.name,
             fullName: info.fullName || info.name,
             color: info.color,
+            origColor: info.color,
             minCode: info.minCode || cur.minCode || null,
             instCode: info.instCode || cur.instCode || null,
             mIdx: info.mIdx != null ? info.mIdx : cur.mIdx,
@@ -367,6 +544,10 @@
             resoraVeids: info.resoraVeids || null,
             isProject: !!info.isProject,
             value: 0,
+            cutScoreSum: 0,
+            cutTopVal: -1,
+            cutReason: '',
+            cutTier: null,
             parent: cur,
             childrenMap: new Map(),
             children: [],
@@ -374,27 +555,52 @@
           cur.childrenMap.set(info.key, child);
         }
         child.value += v;
+        if (leafEval && c === lastColIdx) {
+          child.cutScoreSum += leafEval.score * v;
+          if (v > child.cutTopVal) {
+            child.cutTopVal = v;
+            child.cutReason = leafEval.reason;
+          }
+        }
         cur = child;
       }
     }
 
     state.totalStateCents = totalState;
 
-    // Pass 2: finalize sorted child arrays & count leaves
+    // Pass 2: finalize sorted child arrays & apply −50% scenario colors/ordering ON LAST COLUMN ONLY!
     let totalNodes = 0;
     let totalLeaves = 0;
     const cols = Array.from({ length: pipe.length }, () => []);
+    const tierTotals = [0, 0, 0];
 
     function finalize(node) {
       totalNodes++;
       cols[node.col].push(node);
       if (node.childrenMap.size === 0) {
         totalLeaves++;
+        if (state.cutScenario && node.col === lastColIdx) {
+          const avgScore = node.cutScoreSum / Math.max(1, node.value);
+          node.cutScore = avgScore;
+          const tier = avgScore <= state.cutThresholds.redMax ? 0
+            : avgScore <= state.cutThresholds.yellowMax ? 1 : 2;
+          node.cutTier = tier;
+          node.color = CUT_COLORS[tier];
+          tierTotals[tier] += node.value;
+        }
       } else {
-        node.children = Array.from(node.childrenMap.values())
-          .filter(ch => ch.value > 0)
-          .sort((a, b) => b.value - a.value);
-        for (let i = 0; i < node.children.length; i++) finalize(node.children[i]);
+        const list = Array.from(node.childrenMap.values()).filter(ch => ch.value > 0);
+        for (let i = 0; i < list.length; i++) finalize(list[i]);
+        // When −50% scenario is ON, arrange LAST COLUMN children in Red -> Yellow -> Green priority order!
+        if (state.cutScenario && node.col === lastColIdx - 1) {
+          list.sort((a, b) => {
+            if (a.cutTier !== b.cutTier) return a.cutTier - b.cutTier;
+            return (a.cutScore - b.cutScore) || (b.value - a.value);
+          });
+        } else {
+          list.sort((a, b) => b.value - a.value);
+        }
+        node.children = list;
       }
       node.childrenMap = null; // free memory
     }
@@ -486,6 +692,7 @@
       totalLeaves,
       negSum,
       negItems,
+      tierTotals,
     };
   }
 
@@ -717,10 +924,14 @@
 
         const sh = ch.h * ky;
         const isHi = highlightSet ? highlightSet.has(ch) : false;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && ch.cutTier !== state.cutTierFilter;
         if (sh < 0.04 && !isHi) continue;
 
         // Slightly richer ribbon luminosity when zoomed out in panorama so the whole flow reads like luminous rivers
-        const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05) : (isPanorama ? 0.36 : 0.30);
+        const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05)
+          : tierDim ? 0.04
+          : (state.cutScenario && c === T.cols.length - 1) ? 0.56
+          : (isPanorama ? 0.36 : 0.30);
         const alpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.18, sh / 0.5) : baseAlpha;
 
         ctx.fillStyle = ch.color || p.color || '#38bdf8';
@@ -757,12 +968,13 @@
         const sh = n.h * ky;
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && n.cutTier !== state.cutTierFilter;
         if (sh < 0.04 && !isSel && !isHi) continue;
 
         const sy0 = n.y0 * ky + ty;
         const drawH = isSel ? Math.max(sh, 2.5) : Math.max(sh, 0.25);
 
-        ctx.globalAlpha = isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18;
+        ctx.globalAlpha = tierDim ? 0.08 : (isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18);
         ctx.fillStyle = n.color || '#38bdf8';
         ctx.fillRect(sxBar, sy0, barScreenW, drawH);
 
@@ -813,13 +1025,14 @@
 
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && n.cutTier !== state.cutTierFilter;
 
         // In full panorama mode, only label prominent nodes cleanly so the overview looks gallery-clean
         const minHForLabel = compactCol ? 14 : 9.5;
         if (sh < minHForLabel && !isSel) continue;
         if (pinnedY - (compactCol ? 9 : 7) < lastDrawnBottom && !isSel) continue;
 
-        ctx.globalAlpha = isHi ? 1 : 0.2;
+        ctx.globalAlpha = tierDim ? 0.12 : (isHi ? 1 : 0.2);
         // Use clean short Ministry names when columns are narrow in panorama mode
         const shortMinName = (compactCol && n.kind === 'min' && state.officials?.ministries?.[n.code]?.short)
           ? state.officials.ministries[n.code].short
@@ -1344,6 +1557,7 @@
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
         ${KIND_NAMES[n.kind] || n.kind}${n.code ? ' · Kods: ' + escHtml(n.code) : ''}${n.children.length ? ' · Sadalās ' + n.children.length + ' daļās' : ' · Gala pozīcija'}
       </div>
+      ${state.cutScenario && n.cutTier != null ? `<div style="margin-top:6px;padding:5px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border-left:3px solid ${CUT_COLORS[n.cutTier]};font-size:11px"><strong>${CUT_LABELS[n.cutTier]}</strong><div style="color:var(--text-dim);margin-top:2px">${escHtml(n.cutReason)} (prioritāte: ${Math.round(n.cutScore)}/100)</div></div>` : ''}
       ${person ? `<div class="tt-person"><span>Atbildīgā amatpersona</span>👤 ${escHtml(person)}</div>` : ''}
       ${n.col > 0 && n.children.length > 0 ? `<div class="tt-hint">💡 Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
     `;
@@ -1503,6 +1717,15 @@
         </div>
       </div>` : `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">✅ Šī ir visdetalizētākā pieejamā Valsts kases izdevumu gala pozīcija (0,01 € precizitāte).</div>`;
 
+    const cutCardHtml = (state.cutScenario && node.cutTier != null) ? `
+      <div class="cut-badge-card tier-${node.cutTier}">
+        <div class="cut-badge-head">
+          <span>${CUT_LABELS[node.cutTier]}</span>
+          <span class="mono" style="font-size:11px;opacity:0.85">${Math.round(node.cutScore)}/100</span>
+        </div>
+        <div class="cut-badge-reason">${escHtml(node.cutReason)}</div>
+      </div>` : '';
+
     body.innerHTML = `
       <div class="stat-card">
         <div class="stat-big mono">${fmtEur(node.value)}</div>
@@ -1515,6 +1738,7 @@
           <span>Dziļums: <strong>${state.tree.cols.length} kolonnas</strong></span>
         </div>
       </div>
+      ${cutCardHtml}
       ${pathHtml}
       ${personHtml}
       ${actionHtml}
@@ -1899,6 +2123,20 @@
     document.getElementById('kpiCounts').textContent = `${tree.totalNodes.toLocaleString('lv-LV')} mezgli · ${tree.totalLeaves.toLocaleString('lv-LV')} gala zari`;
     document.getElementById('minimapNodes').textContent = `${tree.cols.length} kol. · ${tree.totalLeaves.toLocaleString('lv-LV')} zari`;
 
+    // Update −50% scenario bar
+    const scBar = document.getElementById('scenarioBar');
+    if (scBar) {
+      scBar.classList.toggle('hidden', !state.cutScenario);
+      if (state.cutScenario && tree.tierTotals) {
+        const [rC, yC, gC] = tree.tierTotals;
+        const tot = Math.max(1, tree.root.value);
+        document.getElementById('scRedVal').textContent = `${fmtEurCompact(rC)} (${fmtPct(rC, tot)})`;
+        document.getElementById('scYellowVal').textContent = `${fmtEurCompact(yC)} (${fmtPct(yC, tot)})`;
+        document.getElementById('scCutTotal').textContent = `${fmtEur(rC + yC)} (${fmtPct(rC + yC, tot)})`;
+        document.getElementById('scGreenVal').textContent = `${fmtEurCompact(gC)} (${fmtPct(gC, tot)})`;
+      }
+    }
+
     renderBreadcrumbsAndColNav();
     buildMinimapBase();
     const isMobile = window.innerWidth <= 780;
@@ -1959,6 +2197,38 @@
       state.btype = e.target.value;
       await rebuildAndRender(true);
     };
+
+    // −50% Spending Cut Scenario toggle & tier filter chips
+    const btnCut = document.getElementById('btnCutScenario');
+    if (btnCut) {
+      btnCut.onclick = async () => {
+        state.cutScenario = !state.cutScenario;
+        state.cutTierFilter = null;
+        btnCut.classList.toggle('active', state.cutScenario);
+        btnCut.setAttribute('aria-pressed', String(state.cutScenario));
+        document.querySelectorAll('.sc-chip').forEach(c => c.classList.remove('selected'));
+        document.getElementById('scClearFilter')?.classList.add('hidden');
+        await rebuildAndRender(false);
+      };
+    }
+    document.querySelectorAll('.sc-chip').forEach(chip => {
+      chip.onclick = () => {
+        const tier = +chip.dataset.tier;
+        state.cutTierFilter = (state.cutTierFilter === tier) ? null : tier;
+        document.querySelectorAll('.sc-chip').forEach(c => c.classList.toggle('selected', +c.dataset.tier === state.cutTierFilter));
+        document.getElementById('scClearFilter')?.classList.toggle('hidden', state.cutTierFilter === null);
+        requestDraw();
+      };
+    });
+    const scReset = document.getElementById('scClearFilter');
+    if (scReset) {
+      scReset.onclick = () => {
+        state.cutTierFilter = null;
+        document.querySelectorAll('.sc-chip').forEach(c => c.classList.remove('selected'));
+        scReset.classList.add('hidden');
+        requestDraw();
+      };
+    }
 
     // Zoom HUD
     document.getElementById('zoomIn').onclick = () => {

@@ -21,7 +21,7 @@
     tree: null,            // { root, cols: Node[][], width, height, colDefs, totalLeaves, totalNodes, negCount, negSum }
     hoveredNode: null,
     selectedNode: null,
-    cam: { x: 24, y: 46, k: 0.55 },
+    cam: { x: 24, y: 46, kx: 0.55, ky: 0.55 },
     anim: null,
     rafPending: false,
     ekk4Colors: {},
@@ -391,7 +391,8 @@
     }
     finalize(rootNode);
 
-    // Pass 3: Bottom-up zero-crossing Tree-Sankey layout — generous horizontal spread for crisp readability
+    // Pass 3: TRUE MONEY-PROPORTIONAL Zero-Crossing Tree-Sankey Layout
+    // EVERY node's height (girth) is 100% strictly proportional to its exact euro value (zero artificial floor!)
     const colCount = pipe.length;
     const colGap = 880;
     const nodeW = 24;
@@ -400,66 +401,59 @@
     const marginRight = 1040;
     const marginBottom = 64;
 
-    // Adaptive leaf spacing so BOTH 17,500-leaf full view AND 40-leaf isolated view feel crisp!
-    let minLeafH, leafGap, propBaseH;
-    if (totalLeaves > 6000) {
-      minLeafH = 2.6; leafGap = 0.8; propBaseH = 15000;
-    } else if (totalLeaves > 1500) {
-      minLeafH = 5.5; leafGap = 1.8; propBaseH = 9500;
-    } else if (totalLeaves > 300) {
-      minLeafH = 11; leafGap = 3.5; propBaseH = 4200;
-    } else {
-      minLeafH = 20; leafGap = 7; propBaseH = 1600;
-    }
-
+    const totalMoneyH = 10000; // world Y units representing 100% of rootNode.value
     const rootVal = Math.max(1, rootNode.value);
-    let cursorY = marginTop;
 
+    // Step 3a: Assign exact money girth h to every node (sum of children.h === parent.h!)
+    function assignExactGirth(node) {
+      node.h = (node.value / rootVal) * totalMoneyH;
+      for (let i = 0; i < node.children.length; i++) assignExactGirth(node.children[i]);
+    }
+    assignExactGirth(rootNode);
+
+    // Step 3b: Recursively place children with purely proportional micro-gaps (never distorting bar girth!)
+    // Gap between two adjacent siblings scales proportionally with the smaller sibling's girth,
+    // so tiny branches stay proportionally spaced & crisp when zoomed in without bloating parents.
+    let cursorY = marginTop;
     function layout(node) {
       node.x0 = marginLeft + node.col * colGap;
       node.x1 = node.x0 + nodeW;
 
       if (node.children.length === 0) {
-        const h = Math.max(minLeafH, (node.value / rootVal) * propBaseH);
         node.y0 = cursorY;
-        node.y1 = cursorY + h;
-        node.h = h;
-        cursorY = node.y1 + leafGap;
+        node.y1 = cursorY + node.h;
+        cursorY = node.y1;
         return;
       }
 
-      // Extra visual separation between sibling groups at higher columns
-      const groupGap = node.col === 0 ? Math.max(14, leafGap * 6)
-        : node.col === 1 ? Math.max(6, leafGap * 3)
-        : node.col === 2 ? Math.max(2.5, leafGap * 1.4) : 0;
+      const startY = cursorY;
+      const gapFrac = node.col === 0 ? 0.14 : node.col === 1 ? 0.12 : 0.10;
+      const maxSiblingGap = node.h * (node.col === 0 ? 0.012 : 0.025);
 
       for (let i = 0; i < node.children.length; i++) {
-        if (i > 0 && groupGap > 0) cursorY += groupGap;
+        if (i > 0) {
+          const prevH = node.children[i - 1].h;
+          const curH = node.children[i].h;
+          const g = Math.min(maxSiblingGap, Math.min(prevH, curH) * gapFrac);
+          cursorY += g;
+        }
         layout(node.children[i]);
       }
 
-      const first = node.children[0];
-      const last = node.children[node.children.length - 1];
-      node.y0 = first.y0;
-      node.y1 = last.y1;
-      node.h = Math.max(minLeafH, node.y1 - node.y0);
+      const endY = cursorY;
+      const spanH = endY - startY;
+      // Place parent's EXACT money-girth bar (node.h) centered vertically within its children's span
+      node.y0 = startY + Math.max(0, (spanH - node.h) * 0.5);
+      node.y1 = node.y0 + node.h;
 
-      // Compute clean non-crossing ribbon anchor ports on parent's right edge
-      // Pack children ports tightly around parent's center to create smooth Sankey S-curves
-      // while keeping exact vertical order (zero crossings!)
-      let sumChildH = 0;
-      for (let i = 0; i < node.children.length; i++) sumChildH += node.children[i].h;
-      const anchorScale = sumChildH > 0 ? Math.min(1, node.h / sumChildH) : 1;
-      const usedH = sumChildH * anchorScale;
-      // Blend 65% aligned with child positions + 35% gently pulled toward parent's center
-      let packY = node.y0 + (node.h - usedH) / 2;
+      // Pack outgoing ribbon ports strictly edge-to-edge along [node.y0 .. node.y1]
+      // Each child's source port height === child.h (100% constant accurate money girth across the ribbon!)
+      let portY = node.y0;
       for (let i = 0; i < node.children.length; i++) {
         const ch = node.children[i];
-        const chSpan = ch.h * anchorScale;
-        const alignedY0 = Math.max(node.y0, Math.min(node.y1 - chSpan, ch.y0));
-        ch.sy0 = alignedY0 * 0.65 + packY * 0.35;
-        ch.sy1 = ch.sy0 + chSpan;
-        packY += chSpan;
+        ch.sy0 = portY;
+        ch.sy1 = portY + ch.h;
+        portY = ch.sy1;
       }
     }
 
@@ -478,7 +472,7 @@
       nodeW,
       marginLeft,
       width: marginLeft + (colCount - 1) * colGap + nodeW + marginRight,
-      height: Math.max(800, cursorY + marginBottom),
+      height: Math.max(400, cursorY + marginBottom),
       totalNodes,
       totalLeaves,
       negSum,
@@ -500,16 +494,15 @@
   function findNodeAt(gx, gy) {
     const T = state.tree;
     if (!T) return null;
-    // Check which column x falls near (node bar OR label area up to colGap - 28px right!)
     const colFloat = (gx - T.marginLeft) / T.colGap;
     const c = Math.floor(colFloat);
     if (c < 0 || c >= T.cols.length) return null;
     const colX = T.marginLeft + c * T.colGap;
-    if (gx < colX - 8 || gx > colX + T.colGap - 24) return null;
+    if (gx < colX - 10 / state.cam.kx || gx > colX + T.colGap - 24) return null;
 
     const arr = T.cols[c];
-    // Allow generous vertical hit padding in screen space (at least 6px)
-    const padY = 6 / state.cam.k;
+    // Hit padding in world Y space (at least 6 screen pixels)
+    const padY = 6 / state.cam.ky;
     let idx = findFirstVisible(arr, gy - padY);
     let best = null;
     let bestDist = Infinity;
@@ -615,6 +608,19 @@
     });
   }
 
+  // Smooth horizontal scale derived from vertical money zoom:
+  // Keeps columns wide & readable even when zooming 100,000x vertically into a tiny €500 branch!
+  function computeKxForKy(ky) {
+    return Math.max(0.22, Math.min(1.85, 0.52 * Math.pow(Math.max(0.04, ky) / 0.16, 0.14)));
+  }
+
+  function fmtZoomLabel(ky) {
+    const pct = ky * 100;
+    if (pct >= 100000) return Math.round(ky / 1000) + 'k×';
+    if (pct >= 10000) return Math.round(ky) + '×';
+    return Math.round(pct) + '%';
+  }
+
   function drawCanvas() {
     const T = state.tree;
     if (!T) return;
@@ -638,29 +644,28 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    const { x: tx, y: ty, k } = state.cam;
-    const visX0 = -tx / k - 40;
-    const visX1 = (cssW - tx) / k + 40;
-    const visY0 = -ty / k - 80;
-    const visY1 = (cssH - ty) / k + 80;
+    const { x: tx, y: ty, kx, ky } = state.cam;
+    const visX0 = -tx / kx - 60;
+    const visX1 = (cssW - tx) / kx + 60;
+    const visY0 = -ty / ky - 80 / ky;
+    const visY1 = (cssH - ty) / ky + 80 / ky;
 
     const activeNode = state.hoveredNode || state.selectedNode;
     const highlightSet = state.hoveredNode ? getLineageSet(state.hoveredNode) : null;
+    const barScreenW = Math.max(8, Math.min(28, T.nodeW * kx));
 
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.scale(k, k);
-
-    // 1. DRAW RIBBONS (only for visible columns & visible vertical bands!)
+    // 1. DRAW RIBBONS directly in double-precision screen coordinates (zero 32-bit float jitter even at 500,000x!)
     for (let c = 1; c < T.cols.length; c++) {
       const colX = T.marginLeft + c * T.colGap;
-      const parentRight = colX - T.colGap + T.nodeW;
-      if (colX < visX0 - 40 || parentRight > visX1 + 40) continue;
+      const parentX = colX - T.colGap;
+      if (colX < visX0 - 40 || parentX + T.nodeW > visX1 + 40) continue;
+
+      const sxParentRight = parentX * kx + tx + barScreenW;
+      const sxChildLeft = colX * kx + tx;
+      const sxMid = (sxParentRight + sxChildLeft) * 0.5;
 
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
-      const midX = (parentRight + colX) * 0.5;
-      const minScreenThick = 0.65 / k;
 
       for (let i = startIdx; i < arr.length; i++) {
         const ch = arr[i];
@@ -668,57 +673,65 @@
         const p = ch.parent;
         if (!p) continue;
 
+        const sh = ch.h * ky;
+        // Skip truly microscopic sub-pixel ribbons (< 0.04px) unless part of hovered lineage
         const isHi = highlightSet ? highlightSet.has(ch) : false;
-        const alpha = highlightSet ? (isHi ? 0.66 : 0.05) : 0.27;
+        if (sh < 0.04 && !isHi) continue;
+
+        const baseAlpha = highlightSet ? (isHi ? 0.72 : 0.05) : 0.30;
+        // Preserve true proportional visual weight for sub-pixel slivers without inflating their girth!
+        const alpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.15, sh / 0.5) : baseAlpha;
 
         ctx.fillStyle = ch.color || p.color || '#38bdf8';
         ctx.globalAlpha = alpha;
 
-        const sy0 = ch.sy0;
-        const sy1 = Math.max(ch.sy1, sy0 + minScreenThick);
-        const ty0 = ch.y0;
-        const ty1 = Math.max(ch.y1, ty0 + minScreenThick);
+        const sy0 = ch.sy0 * ky + ty;
+        const sy1 = sy0 + Math.max(sh, isHi ? 1.2 : 0.25);
+        const ty0 = ch.y0 * ky + ty;
+        const ty1 = ty0 + Math.max(sh, isHi ? 1.2 : 0.25);
 
         ctx.beginPath();
-        ctx.moveTo(parentRight, sy0);
-        ctx.bezierCurveTo(midX, sy0, midX, ty0, colX, ty0);
-        ctx.lineTo(colX, ty1);
-        ctx.bezierCurveTo(midX, ty1, midX, sy1, parentRight, sy1);
+        ctx.moveTo(sxParentRight, sy0);
+        ctx.bezierCurveTo(sxMid, sy0, sxMid, ty0, sxChildLeft, ty0);
+        ctx.lineTo(sxChildLeft, ty1);
+        ctx.bezierCurveTo(sxMid, ty1, sxMid, sy1, sxParentRight, sy1);
         ctx.closePath();
         ctx.fill();
       }
     }
 
-    // 2. DRAW NODE BARS
+    // 2. DRAW NODE BARS at their EXACT money-proportional screen heights (zero artificial minimum!)
     ctx.globalAlpha = 1;
     for (let c = 0; c < T.cols.length; c++) {
       const colX = T.marginLeft + c * T.colGap;
       if (colX + T.nodeW < visX0 || colX > visX1) continue;
 
+      const sxBar = colX * kx + tx;
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
-      const minBarH = Math.max(1.2 / k, 0);
 
       for (let i = startIdx; i < arr.length; i++) {
         const n = arr[i];
         if (n.y0 > visY1) break;
-        const isHi = !highlightSet || highlightSet.has(n);
+        const sh = n.h * ky;
         const isSel = activeNode === n;
+        const isHi = !highlightSet || highlightSet.has(n);
+        if (sh < 0.04 && !isSel && !isHi) continue;
 
-        ctx.globalAlpha = isHi ? 1 : 0.18;
+        const sy0 = n.y0 * ky + ty;
+        const drawH = isSel ? Math.max(sh, 2.5) : Math.max(sh, 0.25);
+
+        ctx.globalAlpha = isHi ? (sh < 0.5 && !isSel ? Math.max(0.25, sh / 0.5) : 1) : 0.18;
         ctx.fillStyle = n.color || '#38bdf8';
-        const bh = Math.max(minBarH, n.h);
-        ctx.fillRect(n.x0, n.y0, T.nodeW, bh);
+        ctx.fillRect(sxBar, sy0, barScreenW, drawH);
 
-        if (isSel || bh * k >= 6) {
+        if (isSel || sh >= 4) {
           ctx.strokeStyle = isSel ? '#ffffff' : strokeBar;
-          ctx.lineWidth = (isSel ? 2.2 : 0.8) / k;
-          ctx.strokeRect(n.x0, n.y0, T.nodeW, bh);
+          ctx.lineWidth = isSel ? 2 : 0.8;
+          ctx.strokeRect(sxBar, sy0, barScreenW, drawH);
         }
       }
     }
-
-    ctx.restore();
 
     // 3. DRAW CRISP SCREEN-SPACE LABELS (zero truncation when zoomed in, multi-line wrapping & full details!)
     ctx.save();
@@ -728,12 +741,11 @@
     const pillStroke = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.22)';
 
     for (let c = 0; c < T.cols.length; c++) {
-      const screenX = (T.marginLeft + c * T.colGap + T.nodeW) * k + tx + 10;
-      // Scale available label width proportionally with zoom on ALL columns (including the last EKK7 column!)
-      const gapScreenW = (T.colGap - T.nodeW) * k - 24;
+      const screenX = (T.marginLeft + c * T.colGap) * kx + tx + barScreenW + 10;
+      const gapScreenW = T.colGap * kx - barScreenW - 24;
       const maxLabelW = (c === T.cols.length - 1)
-        ? Math.max(460, Math.min(1400, 960 * Math.max(0.55, k)))
-        : Math.max(120, Math.min(1300, gapScreenW));
+        ? Math.max(460, Math.min(1400, 960 * Math.max(0.55, kx)))
+        : Math.max(140, Math.min(1300, gapScreenW));
       if (screenX > cssW + 20 || screenX + maxLabelW < -20) continue;
 
       const arr = T.cols[c];
@@ -744,11 +756,10 @@
         const n = arr[i];
         if (n.y0 > visY1) break;
 
-        const sy0 = n.y0 * k + ty;
-        const sy1 = n.y1 * k + ty;
+        const sy0 = n.y0 * ky + ty;
+        const sy1 = n.y1 * ky + ty;
         const sh = sy1 - sy0;
         const midY = (sy0 + sy1) * 0.5;
-        // Keep label pinned inside viewport for super-tall parents (like Ministry or Root)!
         const pinnedY = (sh > cssH * 0.65)
           ? Math.max(sy0 + 44, Math.min(sy1 - 44, cssH * 0.42))
           : midY;
@@ -756,7 +767,7 @@
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
 
-        // Collision guard & LOD thresholds
+        // Collision guard & LOD thresholds based on TRUE money screen height!
         if (sh < 9.5 && !isSel) continue;
         if (pinnedY - 7 < lastDrawnBottom && !isSel) continue;
 
@@ -766,7 +777,6 @@
         const showP = !!personShort && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
 
         if (sh >= 88 || (isSel && sh >= 64)) {
-          // ULTRA-DETAIL ZOOMED CARD: full untruncated wrapped title + exact euro + parent % + code + full official name & role
           ctx.font = '700 13px Inter, sans-serif';
           const titleLines = wrapCanvasText(ctx, displayName, maxLabelW - 14, 3);
           const personLines = (state.showNames && showP) ? getNodeFullPersonDetails(n) : [];
@@ -787,10 +797,7 @@
 
           const lineHTitle = 16.5;
           const lineHSub = 15;
-          const totalH = titleLines.length * lineHTitle + 18 + wrappedPerson.length * lineHSub + 12;
-          const boxTop = pinnedY - totalH / 2;
 
-          // Compute crisp backdrop width to fit actual rendered text
           let maxLineW = 0;
           ctx.font = '700 13px Inter, sans-serif';
           for (const tl of titleLines) maxLineW = Math.max(maxLineW, ctx.measureText(tl).width);
@@ -803,7 +810,6 @@
           const adjTotalH = titleLines.length * lineHTitle + metaLines.length * 15.5 + wrappedPerson.length * lineHSub + 14;
           const adjTop = Math.max(sy0 + 2, Math.min(sy1 - adjTotalH - 2, pinnedY - adjTotalH / 2));
 
-          // Soft pill backdrop so full info is 100% readable even over dense ribbons
           ctx.fillStyle = pillBg;
           ctx.strokeStyle = isSel ? '#38bdf8' : pillStroke;
           ctx.lineWidth = isSel ? 1.4 : 1;
@@ -893,20 +899,20 @@
     // 4. UPDATE STICKY COLUMN HEADERS & MINIMAP & HUD
     updateStickyCols(cssW);
     drawMinimapViewport();
-    document.getElementById('zoomLevel').textContent = Math.round(k * 100) + '%';
+    document.getElementById('zoomLevel').textContent = fmtZoomLabel(ky);
   }
 
   function updateStickyCols(cssW) {
     const T = state.tree;
     const host = document.getElementById('stickyCols');
-    const { x: tx, k } = state.cam;
+    const { x: tx, kx } = state.cam;
     let html = '';
     let lastRight = -999;
     for (let c = 0; c < T.colDefs.length; c++) {
       const cd = T.colDefs[c];
-      const sx = Math.max(8, cd.x * k + tx);
-      if (cd.x * k + tx < -200 || sx > cssW + 20) continue;
-      if (sx < lastRight + 10) continue; // prevent header pile-up at ultra-wide zoom out
+      const sx = Math.max(8, cd.x * kx + tx);
+      if (cd.x * kx + tx < -200 || sx > cssW + 20) continue;
+      if (sx < lastRight + 10) continue;
       const text = `${cd.label} (${cd.count})`;
       html += `<div class="sticky-col-label" style="left:${sx.toFixed(0)}px">${escHtml(text)}</div>`;
       lastRight = sx + text.length * 7.2 + 22;
@@ -923,7 +929,6 @@
     const mw = 240, mh = 145;
     const sx = (mw - 12) / T.width;
     const sy = (mh - 12) / T.height;
-    // Use independent X & Y scales on minimap when tree is ultra-tall so all 8 columns are clearly visible!
     const ox = 6, oy = 6;
     state.mmMeta = { sx, sy, ox, oy, mw, mh };
 
@@ -932,19 +937,18 @@
     const octx = off.getContext('2d');
     octx.scale(2, 2);
 
-    // Draw sampled nodes per column (fast!)
     for (let c = 0; c < T.cols.length; c++) {
       const arr = T.cols[c];
-      const step = Math.max(1, Math.floor(arr.length / 450));
       const rx = ox + (T.marginLeft + c * T.colGap) * sx;
       const rw = Math.max(3, T.nodeW * sx);
-      for (let i = 0; i < arr.length; i += step) {
+      for (let i = 0; i < arr.length; i++) {
         const n = arr[i];
+        const rh = n.h * sy;
+        if (rh < 0.08) continue;
         const ry = oy + n.y0 * sy;
-        const rh = Math.max(1.1, n.h * sy);
         octx.fillStyle = n.color || '#38bdf8';
-        octx.globalAlpha = 0.85;
-        octx.fillRect(rx, ry, rw, rh);
+        octx.globalAlpha = Math.min(0.9, Math.max(0.25, rh));
+        octx.fillRect(rx, ry, rw, Math.max(0.4, rh));
       }
     }
     state.mmOffscreen = off;
@@ -955,15 +959,15 @@
     if (!state.mmMeta || !state.mmOffscreen) return;
     const { sx, sy, ox, oy, mw, mh } = state.mmMeta;
     const wrap = document.getElementById('stageWrap');
-    const { x: tx, y: ty, k } = state.cam;
+    const { x: tx, y: ty, kx, ky } = state.cam;
 
     mmCtx.clearRect(0, 0, mw, mh);
     mmCtx.drawImage(state.mmOffscreen, 0, 0, mw, mh);
 
-    const vx0 = ox + (-tx / k) * sx;
-    const vy0 = oy + (-ty / k) * sy;
-    const vw = Math.max(8, (wrap.clientWidth / k) * sx);
-    const vh = Math.max(6, (wrap.clientHeight / k) * sy);
+    const vx0 = ox + (-tx / kx) * sx;
+    const vy0 = oy + (-ty / ky) * sy;
+    const vw = Math.max(8, (wrap.clientWidth / kx) * sx);
+    const vh = Math.max(5, (wrap.clientHeight / ky) * sy);
 
     mmCtx.fillStyle = 'rgba(56, 189, 248, 0.18)';
     mmCtx.strokeStyle = '#38bdf8';
@@ -972,7 +976,7 @@
     mmCtx.strokeRect(vx0, vy0, vw, vh);
   }
 
-  // ---- CAMERA HELPERS ----
+  // ---- CAMERA HELPERS (ANISOTROPIC MONEY ZOOM) ----
   function animateCam(target, duration = 360) {
     if (state.anim) cancelAnimationFrame(state.anim);
     const start = { ...state.cam };
@@ -982,7 +986,8 @@
       const ease = 1 - Math.pow(1 - p, 3);
       state.cam.x = start.x + (target.x - start.x) * ease;
       state.cam.y = start.y + (target.y - start.y) * ease;
-      state.cam.k = start.k + (target.k - start.k) * ease;
+      state.cam.kx = start.kx + (target.kx - start.kx) * ease;
+      state.cam.ky = start.ky + (target.ky - start.ky) * ease;
       drawCanvas();
       if (p < 1) state.anim = requestAnimationFrame(step);
       else state.anim = null;
@@ -997,16 +1002,11 @@
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
 
-    // Frame first 3 columns comfortably at readable scale, OR fit whole tree if compact
-    const fitAllK = Math.min((w - 40) / T.width, (h - 70) / T.height, 1.0);
-    let target;
-    if (fitAllK >= 0.30) {
-      target = { k: fitAllK, x: Math.max(18, (w - T.width * fitAllK) / 2), y: 40 };
-    } else {
-      // Frame ~2.4 wide horizontal columns comfortably so ribbons sweep airily and titles read cleanly
-      const k = Math.max(0.42, Math.min(0.68, (w - 60) / (T.colGap * 2.35)));
-      target = { k, x: 16, y: 42 };
-    }
+    // Show top ~50% of total money height so major ministries & agencies are immediately spacious & readable,
+    // with ~2.3 wide columns visible horizontally!
+    const ky = Math.max(0.06, Math.min(0.22, (h - 70) / (T.height * 0.42)));
+    const kx = Math.max(0.36, Math.min(0.62, (w - 60) / (T.colGap * 2.25)));
+    const target = { kx, ky, x: 18, y: 38 };
     if (animate) animateCam(target);
     else { state.cam = target; drawCanvas(); }
   }
@@ -1017,8 +1017,9 @@
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
-    const k = Math.max(0.008, Math.min((w - 40) / T.width, (h - 60) / T.height, 1.0));
-    const target = { k, x: Math.max(18, (w - T.width * k) / 2), y: 36 };
+    const ky = Math.max(0.02, (h - 70) / T.height);
+    const kx = Math.max(0.10, Math.min(0.95, (w - 40) / T.width));
+    const target = { kx, ky, x: Math.max(16, (w - T.width * kx) / 2), y: 34 };
     if (animate) animateCam(target);
     else { state.cam = target; drawCanvas(); }
   }
@@ -1028,24 +1029,24 @@
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
-    // Choose a zoom where the node's bar is comfortably ~150px tall so full untruncated card renders cleanly!
-    const desiredK = Math.max(0.45, Math.min(80, 150 / Math.max(2.6, node.h)));
+    // Zoom vertical money scale so this node's exact girth fills ~150px on screen (works down to €10 branches!)
+    const desiredKy = Math.max(0.06, Math.min(500000, 150 / Math.max(1e-6, node.h)));
+    const desiredKx = computeKxForKy(desiredKy);
     const focusY = (node.y0 + node.y1) * 0.5;
     animateCam({
-      k: desiredK,
-      x: Math.min(110, w * 0.12) - node.x0 * desiredK,
-      y: h * 0.48 - focusY * desiredK,
+      kx: desiredKx,
+      ky: desiredKy,
+      x: Math.min(110, w * 0.12) - node.x0 * desiredKx,
+      y: h * 0.48 - focusY * desiredKy,
     }, 450);
   }
 
   function panToColumn(colIdx) {
     const T = state.tree;
     if (!T || !T.colDefs[colIdx]) return;
-    const wrap = document.getElementById('stageWrap');
-    const w = wrap.clientWidth || 1000;
-    const k = Math.max(0.55, state.cam.k);
+    const kx = Math.max(0.48, state.cam.kx);
     const colX = T.colDefs[colIdx].x;
-    animateCam({ k, x: 36 - colX * k, y: state.cam.y }, 380);
+    animateCam({ kx, ky: state.cam.ky, x: 36 - colX * kx, y: state.cam.y }, 380);
   }
 
   // ---- POINTER, WHEEL & MINIMAP INTERACTION ----
@@ -1078,8 +1079,8 @@
         return;
       }
 
-      const gx = (mx - state.cam.x) / state.cam.k;
-      const gy = (my - state.cam.y) / state.cam.k;
+      const gx = (mx - state.cam.x) / state.cam.kx;
+      const gy = (my - state.cam.y) / state.cam.ky;
       const hit = findNodeAt(gx, gy);
       if (hit !== state.hoveredNode) {
         state.hoveredNode = hit;
@@ -1095,8 +1096,8 @@
       dragging = false;
       if (!moved) {
         const rect = canvas.getBoundingClientRect();
-        const gx = (e.clientX - rect.left - state.cam.x) / state.cam.k;
-        const gy = (e.clientY - rect.top - state.cam.y) / state.cam.k;
+        const gx = (e.clientX - rect.left - state.cam.x) / state.cam.kx;
+        const gy = (e.clientY - rect.top - state.cam.y) / state.cam.ky;
         const hit = findNodeAt(gx, gy);
         if (hit) selectNode(hit);
       }
@@ -1108,8 +1109,8 @@
 
     canvas.addEventListener('dblclick', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const gx = (e.clientX - rect.left - state.cam.x) / state.cam.k;
-      const gy = (e.clientY - rect.top - state.cam.y) / state.cam.k;
+      const gx = (e.clientX - rect.left - state.cam.x) / state.cam.kx;
+      const gy = (e.clientY - rect.top - state.cam.y) / state.cam.ky;
       const hit = findNodeAt(gx, gy);
       if (hit && hit.col > 0 && hit.children.length > 0) drillIntoNode(hit);
     });
@@ -1121,19 +1122,19 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
 
-      // Shift+wheel pans horizontally; Ctrl/normal wheel zooms smoothly around pointer
       if (e.shiftKey) {
         state.cam.x -= e.deltaY;
         requestDraw();
         return;
       }
 
-      const factor = Math.exp(-e.deltaY * 0.0018);
-      const newK = Math.max(0.006, Math.min(100, state.cam.k * factor));
-      const ratio = newK / state.cam.k;
-      state.cam.x = mx - (mx - state.cam.x) * ratio;
-      state.cam.y = my - (my - state.cam.y) * ratio;
-      state.cam.k = newK;
+      const factor = Math.exp(-e.deltaY * 0.0020);
+      const newKy = Math.max(0.03, Math.min(500000, state.cam.ky * factor));
+      const newKx = computeKxForKy(newKy);
+      state.cam.x = mx - (mx - state.cam.x) * (newKx / state.cam.kx);
+      state.cam.y = my - (my - state.cam.y) * (newKy / state.cam.ky);
+      state.cam.kx = newKx;
+      state.cam.ky = newKy;
       requestDraw();
     }, { passive: false });
 
@@ -1148,8 +1149,8 @@
       const gx = (mx - ox) / sx;
       const gy = (my - oy) / sy;
       const wrap = document.getElementById('stageWrap');
-      state.cam.x = wrap.clientWidth * 0.5 - gx * state.cam.k;
-      state.cam.y = wrap.clientHeight * 0.5 - gy * state.cam.k;
+      state.cam.x = wrap.clientWidth * 0.5 - gx * state.cam.kx;
+      state.cam.y = wrap.clientHeight * 0.5 - gy * state.cam.ky;
       requestDraw();
     }
     mmCanvas.addEventListener('pointerdown', (e) => { mmDrag = true; mmCanvas.setPointerCapture(e.pointerId); panFromMinimap(e); });
@@ -1786,16 +1787,24 @@
     document.getElementById('zoomIn').onclick = () => {
       const wrap = document.getElementById('stageWrap');
       const cx = wrap.clientWidth * 0.5, cy = wrap.clientHeight * 0.5;
-      const newK = Math.min(100, state.cam.k * 1.6);
-      const r = newK / state.cam.k;
-      animateCam({ k: newK, x: cx - (cx - state.cam.x) * r, y: cy - (cy - state.cam.y) * r }, 240);
+      const newKy = Math.min(500000, state.cam.ky * 2.0);
+      const newKx = computeKxForKy(newKy);
+      animateCam({
+        kx: newKx, ky: newKy,
+        x: cx - (cx - state.cam.x) * (newKx / state.cam.kx),
+        y: cy - (cy - state.cam.y) * (newKy / state.cam.ky),
+      }, 240);
     };
     document.getElementById('zoomOut').onclick = () => {
       const wrap = document.getElementById('stageWrap');
       const cx = wrap.clientWidth * 0.5, cy = wrap.clientHeight * 0.5;
-      const newK = Math.max(0.006, state.cam.k / 1.6);
-      const r = newK / state.cam.k;
-      animateCam({ k: newK, x: cx - (cx - state.cam.x) * r, y: cy - (cy - state.cam.y) * r }, 240);
+      const newKy = Math.max(0.03, state.cam.ky / 2.0);
+      const newKx = computeKxForKy(newKy);
+      animateCam({
+        kx: newKx, ky: newKy,
+        x: cx - (cx - state.cam.x) * (newKx / state.cam.kx),
+        y: cy - (cy - state.cam.y) * (newKy / state.cam.ky),
+      }, 240);
     };
     document.getElementById('zoomFit').onclick = () => setFitAllCam(true);
     document.getElementById('zoomReadable').onclick = () => setReadableStartCam(true);

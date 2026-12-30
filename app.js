@@ -1133,17 +1133,35 @@
     animateCam({ kx, ky: state.cam.ky, x: 36 - colX * kx, y: state.cam.y }, 380);
   }
 
-  // ---- POINTER, WHEEL & MINIMAP INTERACTION ----
+  // ---- POINTER, 2-FINGER PINCH ZOOM, WHEEL & MINIMAP INTERACTION ----
   function initInteractions() {
+    const activePointers = new Map(); // pointerId -> { x, y }
     let dragging = false;
     let moved = false;
     let lastX = 0, lastY = 0;
+    let lastPinchDist = 0;
+    let lastPinchMid = null;
+    let lastTapTime = 0;
 
     canvas.addEventListener('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
-      dragging = true; moved = false;
-      lastX = e.clientX; lastY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (state.anim) { cancelAnimationFrame(state.anim); state.anim = null; }
+
+      if (activePointers.size === 1) {
+        dragging = true;
+        moved = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastPinchDist = 0;
+      } else if (activePointers.size === 2) {
+        dragging = false;
+        moved = true;
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        hideTooltip();
+      }
     });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -1151,10 +1169,37 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
 
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // 2-finger touch pinch-to-zoom + pan!
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        if (lastPinchDist > 8 && dist > 8) {
+          const factor = dist / lastPinchDist;
+          const { fitKy } = getFitMetrics();
+          const newKy = Math.max(fitKy * 0.92, Math.min(500000, state.cam.ky * factor));
+          const newKx = computeKxForKy(newKy);
+          const px = mid.x - rect.left;
+          const py = mid.y - rect.top;
+          state.cam.x = px - (px - state.cam.x) * (newKx / state.cam.kx) + (mid.x - lastPinchMid.x);
+          state.cam.y = py - (py - state.cam.y) * (newKy / state.cam.ky) + (mid.y - lastPinchMid.y);
+          state.cam.kx = newKx;
+          state.cam.ky = newKy;
+          requestDraw();
+        }
+        lastPinchDist = dist;
+        lastPinchMid = mid;
+        return;
+      }
+
       if (dragging) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
-        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
         lastX = e.clientX; lastY = e.clientY;
         state.cam.x += dx;
         state.cam.y += dy;
@@ -1163,6 +1208,7 @@
         return;
       }
 
+      if (e.pointerType === 'touch') return;
       const gx = (mx - state.cam.x) / state.cam.kx;
       const gy = (my - state.cam.y) / state.cam.ky;
       const hit = findNodeAt(gx, gy);
@@ -1175,17 +1221,39 @@
       else hideTooltip();
     });
 
-    canvas.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
+    function onPointerEnd(e) {
+      const wasSingle = activePointers.size === 1;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0];
+        dragging = true;
+        moved = true;
+        lastX = rem.x;
+        lastY = rem.y;
+        lastPinchDist = 0;
+        return;
+      }
+      if (!wasSingle && !dragging) return;
       dragging = false;
+      lastPinchDist = 0;
       if (!moved) {
         const rect = canvas.getBoundingClientRect();
         const gx = (e.clientX - rect.left - state.cam.x) / state.cam.kx;
         const gy = (e.clientY - rect.top - state.cam.y) / state.cam.ky;
         const hit = findNodeAt(gx, gy);
-        if (hit) selectNode(hit);
+        if (hit) {
+          const now = Date.now();
+          if (e.pointerType === 'touch' && now - lastTapTime < 320 && hit.col > 0 && hit.children.length > 0) {
+            drillIntoNode(hit);
+          } else {
+            selectNode(hit);
+          }
+          lastTapTime = now;
+        }
       }
-    });
+    }
+    canvas.addEventListener('pointerup', onPointerEnd);
+    canvas.addEventListener('pointercancel', onPointerEnd);
 
     canvas.addEventListener('pointerleave', () => {
       if (!dragging) { state.hoveredNode = null; hideTooltip(); requestDraw(); }
@@ -1832,10 +1900,22 @@
 
     renderBreadcrumbsAndColNav();
     buildMinimapBase();
-    if (resetCamera) setReadableStartCam(false);
-    else drawCanvas();
+    const isMobile = window.innerWidth <= 780;
+    if (resetCamera) {
+      if (isMobile) setFitAllCam(false);
+      else setReadableStartCam(false);
+    } else {
+      drawCanvas();
+    }
 
-    selectNode(tree.root);
+    if (isMobile) {
+      state.selectedNode = tree.root;
+      renderInspector(tree.root);
+      document.getElementById('inspector').classList.add('collapsed');
+      document.getElementById('inspReopen').classList.remove('hidden');
+    } else {
+      selectNode(tree.root);
+    }
     loader.classList.add('hidden');
   }
 
@@ -1916,6 +1996,26 @@
     };
     document.getElementById('btnExportCsv').onclick = exportCurrentCsv;
     document.getElementById('closeHint').onclick = () => document.getElementById('canvasHint').classList.add('hidden');
+
+    // Top bar collapse / expand arrow for fullscreen viewing (mobile & desktop)
+    const toggleChromeBtn = document.getElementById('toggleChrome');
+    const chromeTopEl = document.getElementById('chromeTop');
+    if (toggleChromeBtn && chromeTopEl) {
+      toggleChromeBtn.onclick = () => {
+        const { fitKy: prevFitKy } = getFitMetrics();
+        const wasPanorama = state.cam.ky <= prevFitKy * 1.18;
+        const collapsed = chromeTopEl.classList.toggle('collapsed');
+        toggleChromeBtn.classList.toggle('is-collapsed', collapsed);
+        toggleChromeBtn.setAttribute('aria-expanded', String(!collapsed));
+        const txt = toggleChromeBtn.querySelector('.chrome-toggle-text');
+        if (txt) txt.textContent = collapsed ? 'Izvēlne' : 'Pilnekrāns';
+        toggleChromeBtn.title = collapsed ? 'Parādīt augšējo joslu' : 'Paslēpt augšējo joslu (pilnekrāna skats)';
+        requestAnimationFrame(() => {
+          if (wasPanorama) setFitAllCam(false);
+          else drawCanvas();
+        });
+      };
+    }
 
     document.getElementById('inspClose').onclick = () => {
       document.getElementById('inspector').classList.add('collapsed');

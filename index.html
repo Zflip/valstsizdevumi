@@ -8,10 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
 </head>
 <body>
+  <!-- COLLAPSIBLE TOP CHROME -->
+  <div id="chromeTop" class="chrome-top">
   <!-- TOP HEADER (ROW 1: BRAND + SEARCH + ACTIONS) -->
   <header class="topbar">
     <div class="topbar-brand">
@@ -112,10 +114,16 @@
     </nav>
     <div id="colNav" class="col-nav" title="Klikšķini uz kolonnas, lai ātri pārvietotos pa labi/kreisi"></div>
   </div>
+  </div>
 
   <!-- MAIN WORKSPACE: 60 FPS HIDPI CANVAS STAGE + INSPECTOR DRAWER -->
   <main class="workspace">
     <div id="stageWrap" class="stage-wrap">
+      <!-- Top Bar Collapse / Fullscreen Arrow Handle -->
+      <button id="toggleChrome" class="chrome-toggle" title="Paslēpt augšējo joslu (pilnekrāna skats)" aria-label="Paslēpt vai parādīt augšējo joslu" aria-expanded="true">
+        <svg class="chrome-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        <span class="chrome-toggle-text">Pilnekrāns</span>
+      </button>
       <!-- Loading Overlay -->
       <div id="loader" class="loader">
         <div class="spinner"></div>
@@ -206,6 +214,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

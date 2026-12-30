@@ -505,17 +505,17 @@
           { kind: 'root', label: '1. Pašvaldība', short: '1. Pašv.' },
           { kind: 'dept', label: '2. Departaments / Aģentūra', short: '2. Dep./Aģ.' },
           { kind: 'cofog1', label: '3. COFOG funkcija', short: '3. COFOG' },
-          { kind: 'cofogLow', label: '4. COFOG apakšf. (51)', short: '4. Apakšf.' },
+          { kind: 'cofogLow', label: '4. COFOG apakšf.', short: '4. Apakšf.' },
           { kind: 'ekk4', label: '5. EKK 4. līm.', short: '5. EKK4' },
           { kind: 'ekk5', label: '6. EKK 5. līm.', short: '6. EKK5' },
           { kind: 'ekk7', label: '7. EKK 7. līm. (0,01 €)', short: '7. EKK7' },
         ]
       : [
           { kind: 'root', label: '1. Kopbudžets', short: '1. Kopā' },
-          { kind: 'mun', label: '2. Pašvaldība (3)', short: '2. Pašv.' },
+          { kind: 'mun', label: '2. Pašvaldība', short: '2. Pašv.' },
           { kind: 'dept', label: '3. Departaments / Aģentūra', short: '3. Dep./Aģ.' },
           { kind: 'cofog1', label: '4. COFOG funkcija', short: '4. COFOG' },
-          { kind: 'cofogLow', label: '5. COFOG apakšf. (51)', short: '5. Apakšf.' },
+          { kind: 'cofogLow', label: '5. COFOG apakšf.', short: '5. Apakšf.' },
           { kind: 'ekk4', label: '6. EKK 4. līm.', short: '6. EKK4' },
           { kind: 'ekk5', label: '7. EKK 5. līm.', short: '7. EKK5' },
           { kind: 'ekk7', label: '8. EKK 7. līm. (0,01 €)', short: '8. EKK7' },
@@ -2107,13 +2107,13 @@
   function updateViewModeOptions() {
     const sel = document.getElementById('viewMode');
     if (state.year === 2025) {
-      sel.options[0].textContent = 'Pilnais koks (Departamenti/Aģentūras → COFOG → EKK7)';
-      sel.options[1].textContent = 'Juridiskās iestādes (VK pārskats → COFOG → EKK7)';
-      sel.options[2].textContent = 'Izdevumu veidi (EKK2 → EKK4 → EKK5 → EKK7 → COFOG)';
+      sel.options[0].textContent = 'Pilnais koks (Dep./Aģ. → COFOG → EKK7)';
+      sel.options[1].textContent = 'Juridiskās iestādes (VK → COFOG → EKK7)';
+      sel.options[2].textContent = 'Izdevumu veidi (EKK2–7 → COFOG)';
     } else {
-      sel.options[0].textContent = '2026 EKK izpilde (Pašvaldība → EKK2 → EKK4 → EKK5 → EKK7)';
-      sel.options[1].textContent = '2026 COFOG izpilde (Pašvaldība → Departamenti → COFOG)';
-      sel.options[2].textContent = '2026 Izdevumu veidi (EKK2 → EKK4 → EKK5 → EKK7 → Pašv.)';
+      sel.options[0].textContent = '2026 EKK izpilde (Pašv. → EKK2–7)';
+      sel.options[1].textContent = '2026 COFOG izpilde (Dep. → COFOG)';
+      sel.options[2].textContent = '2026 Izdevumu veidi (EKK2–7 → Pašv.)';
     }
   }
 

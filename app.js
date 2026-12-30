@@ -47,33 +47,33 @@
   // Tuple: [0:mIdx, 1:iIdx, 2:pIdx, 3:sIdx, 4:prIdx, 5:c1Idx, 6:cLIdx, 7:e4Idx, 8:e7Idx, 9:btIdx, 10:neto, 11:bruto]
   const HIERARCHIES = {
     org: [
-      { kind: 'root', label: '1. Kopbudžets' },
-      { kind: 'min', label: '2. Ministrijas' },
-      { kind: 'inst', label: '3. Iestādes' },
-      { kind: 'prog', label: '4. Programmas' },
-      { kind: 'sub', label: '5. Apakšprogrammas' },
-      { kind: 'proj', label: '6. Projekti / Jomas' },
-      { kind: 'ekk4', label: '7. EKK 4. līm.' },
-      { kind: 'ekk7', label: '8. EKK 7. līm. (0,01 €)' },
+      { kind: 'root', label: '1. Kopbudžets', short: '1. Budžets' },
+      { kind: 'min', label: '2. Ministrijas', short: '2. Min.' },
+      { kind: 'inst', label: '3. Iestādes', short: '3. Iest.' },
+      { kind: 'prog', label: '4. Programmas', short: '4. Progr.' },
+      { kind: 'sub', label: '5. Apakšprogrammas', short: '5. Apakšpr.' },
+      { kind: 'proj', label: '6. Projekti / Jomas', short: '6. Proj.' },
+      { kind: 'ekk4', label: '7. EKK 4. līm.', short: '7. EKK4' },
+      { kind: 'ekk7', label: '8. EKK 7. līm. (0,01 €)', short: '8. EKK7' },
     ],
     cofog: [
-      { kind: 'root', label: '1. Kopbudžets' },
-      { kind: 'cofog1', label: '2. COFOG (10)' },
-      { kind: 'cofogLow', label: '3. COFOG (97)' },
-      { kind: 'min', label: '4. Ministrijas' },
-      { kind: 'inst', label: '5. Iestādes' },
-      { kind: 'prog', label: '6. Programmas' },
-      { kind: 'proj', label: '7. Projekti / Jomas' },
-      { kind: 'ekk7', label: '8. EKK 7. līm. (0,01 €)' },
+      { kind: 'root', label: '1. Kopbudžets', short: '1. Budžets' },
+      { kind: 'cofog1', label: '2. COFOG (10)', short: '2. COFOG' },
+      { kind: 'cofogLow', label: '3. COFOG (97)', short: '3. Apakšf.' },
+      { kind: 'min', label: '4. Ministrijas', short: '4. Min.' },
+      { kind: 'inst', label: '5. Iestādes', short: '5. Iest.' },
+      { kind: 'prog', label: '6. Programmas', short: '6. Progr.' },
+      { kind: 'proj', label: '7. Projekti / Jomas', short: '7. Proj.' },
+      { kind: 'ekk7', label: '8. EKK 7. līm. (0,01 €)', short: '8. EKK7' },
     ],
     ekk: [
-      { kind: 'root', label: '1. Kopbudžets' },
-      { kind: 'ekk4', label: '2. EKK 4. līm. (16)' },
-      { kind: 'ekk7', label: '3. EKK 7. līm. (205)' },
-      { kind: 'min', label: '4. Ministrijas' },
-      { kind: 'inst', label: '5. Iestādes' },
-      { kind: 'prog', label: '6. Programmas' },
-      { kind: 'proj', label: '7. Projekti / Jomas' },
+      { kind: 'root', label: '1. Kopbudžets', short: '1. Budžets' },
+      { kind: 'ekk4', label: '2. EKK 4. līm. (16)', short: '2. EKK4' },
+      { kind: 'ekk7', label: '3. EKK 7. līm. (205)', short: '3. EKK7' },
+      { kind: 'min', label: '4. Ministrijas', short: '4. Min.' },
+      { kind: 'inst', label: '5. Iestādes', short: '5. Iest.' },
+      { kind: 'prog', label: '6. Programmas', short: '6. Progr.' },
+      { kind: 'proj', label: '7. Projekti / Jomas', short: '7. Proj.' },
     ],
   };
 
@@ -86,6 +86,15 @@
     const eurStr = eur.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
     const remStr = rem < 10 ? '0' + rem : '' + rem;
     return (neg ? '−' : '') + eurStr + ',' + remStr + '\u00A0€';
+  }
+
+  function fmtEurCompact(cents) {
+    const neg = cents < 0 ? '−' : '';
+    const abs = Math.abs(cents) / 100;
+    if (abs >= 1e9) return neg + (abs / 1e9).toFixed(2).replace('.', ',') + ' mljrd. €';
+    if (abs >= 1e6) return neg + (abs / 1e6).toFixed(1).replace('.', ',') + ' milj. €';
+    if (abs >= 1e3) return neg + (abs / 1e3).toFixed(0) + ' tūkst. €';
+    return fmtEur(cents);
   }
 
   function fmtPct(part, total) {
@@ -608,17 +617,47 @@
     });
   }
 
-  // Smooth horizontal scale derived from vertical money zoom:
-  // Keeps columns wide & readable even when zooming 100,000x vertically into a tiny €500 branch!
+  // Compute exact fit-all camera metrics for the current tree and viewport
+  function getFitMetrics() {
+    const T = state.tree;
+    const wrap = document.getElementById('stageWrap');
+    const w = wrap.clientWidth || 1000;
+    const h = wrap.clientHeight || 700;
+    if (!T) return { w, h, fitKx: 0.14, fitKy: 0.06, fitX: 20, fitY: 38, spanW: 6500 };
+    // Span from first column bar to last column bar + compact room for rightmost labels
+    const lastBarRight = T.marginLeft + (T.cols.length - 1) * T.colGap + T.nodeW;
+    const rightLabelPadPx = Math.min(200, Math.max(120, w * 0.16));
+    const fitKx = Math.max(0.06, Math.min(0.95, (w - 44 - rightLabelPadPx) / Math.max(1, lastBarRight - T.marginLeft)));
+    const topPad = 42;
+    const bottomPad = 62; // clear zoom HUD at bottom
+    const fitKy = Math.max(0.02, (h - topPad - bottomPad) / Math.max(1, T.height));
+    const visualW = (lastBarRight - T.marginLeft) * fitKx + rightLabelPadPx;
+    const fitX = Math.max(20, (w - visualW) * 0.5) - T.marginLeft * fitKx;
+    const fitY = topPad + Math.max(0, (h - topPad - bottomPad - T.height * fitKy) * 0.5) - 52 * fitKy;
+    return { w, h, fitKx, fitKy, fitX, fitY, lastBarRight };
+  }
+
+  // Smooth continuous horizontal scale from full-tree panorama (fitKx) -> wide readable columns -> 500,000x deep zoom!
   function computeKxForKy(ky) {
-    return Math.max(0.22, Math.min(1.85, 0.52 * Math.pow(Math.max(0.04, ky) / 0.16, 0.14)));
+    const { fitKx, fitKy } = getFitMetrics();
+    if (ky <= fitKy) {
+      return Math.max(fitKx * 0.78, fitKx * (ky / Math.max(1e-6, fitKy)));
+    }
+    const midKy = fitKy * 5.5;
+    const midKx = Math.max(fitKx, 0.56);
+    if (ky <= midKy) {
+      const t = Math.log(ky / fitKy) / Math.log(midKy / fitKy);
+      return fitKx + (midKx - fitKx) * Math.pow(t, 0.85);
+    }
+    return Math.min(1.85, midKx * Math.pow(ky / midKy, 0.11));
   }
 
   function fmtZoomLabel(ky) {
-    const pct = ky * 100;
-    if (pct >= 100000) return Math.round(ky / 1000) + 'k×';
-    if (pct >= 10000) return Math.round(ky) + '×';
-    return Math.round(pct) + '%';
+    const { fitKy } = getFitMetrics();
+    const rel = ky / Math.max(1e-6, fitKy);
+    if (rel >= 1000) return (rel / 1000).toFixed(1).replace('.', ',') + 'k×';
+    if (rel >= 20) return Math.round(rel) + '×';
+    return Math.round(rel * 100) + '%';
   }
 
   function drawCanvas() {
@@ -645,6 +684,8 @@
     ctx.clearRect(0, 0, cssW, cssH);
 
     const { x: tx, y: ty, kx, ky } = state.cam;
+    const { fitKx } = getFitMetrics();
+    const isPanorama = kx <= fitKx * 1.45;
     const visX0 = -tx / kx - 60;
     const visX1 = (cssW - tx) / kx + 60;
     const visY0 = -ty / ky - 80 / ky;
@@ -652,7 +693,7 @@
 
     const activeNode = state.hoveredNode || state.selectedNode;
     const highlightSet = state.hoveredNode ? getLineageSet(state.hoveredNode) : null;
-    const barScreenW = Math.max(8, Math.min(28, T.nodeW * kx));
+    const barScreenW = Math.max(7, Math.min(26, T.nodeW * kx));
 
     // 1. DRAW RIBBONS directly in double-precision screen coordinates (zero 32-bit float jitter even at 500,000x!)
     for (let c = 1; c < T.cols.length; c++) {
@@ -674,13 +715,12 @@
         if (!p) continue;
 
         const sh = ch.h * ky;
-        // Skip truly microscopic sub-pixel ribbons (< 0.04px) unless part of hovered lineage
         const isHi = highlightSet ? highlightSet.has(ch) : false;
         if (sh < 0.04 && !isHi) continue;
 
-        const baseAlpha = highlightSet ? (isHi ? 0.72 : 0.05) : 0.30;
-        // Preserve true proportional visual weight for sub-pixel slivers without inflating their girth!
-        const alpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.15, sh / 0.5) : baseAlpha;
+        // Slightly richer ribbon luminosity when zoomed out in panorama so the whole flow reads like luminous rivers
+        const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05) : (isPanorama ? 0.36 : 0.30);
+        const alpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.18, sh / 0.5) : baseAlpha;
 
         ctx.fillStyle = ch.color || p.color || '#38bdf8';
         ctx.globalAlpha = alpha;
@@ -700,7 +740,7 @@
       }
     }
 
-    // 2. DRAW NODE BARS at their EXACT money-proportional screen heights (zero artificial minimum!)
+    // 2. DRAW NODE BARS at their EXACT money-proportional screen heights
     ctx.globalAlpha = 1;
     for (let c = 0; c < T.cols.length; c++) {
       const colX = T.marginLeft + c * T.colGap;
@@ -721,7 +761,7 @@
         const sy0 = n.y0 * ky + ty;
         const drawH = isSel ? Math.max(sh, 2.5) : Math.max(sh, 0.25);
 
-        ctx.globalAlpha = isHi ? (sh < 0.5 && !isSel ? Math.max(0.25, sh / 0.5) : 1) : 0.18;
+        ctx.globalAlpha = isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18;
         ctx.fillStyle = n.color || '#38bdf8';
         ctx.fillRect(sxBar, sy0, barScreenW, drawH);
 
@@ -733,21 +773,27 @@
       }
     }
 
-    // 3. DRAW CRISP SCREEN-SPACE LABELS (zero truncation when zoomed in, multi-line wrapping & full details!)
+    // 3. DRAW CRISP SCREEN-SPACE LABELS — strictly bounded inside each column's actual screen gap (ZERO cross-column collision!)
     ctx.save();
     ctx.textBaseline = 'middle';
     const rootVal = T.root.value;
-    const pillBg = isLight ? 'rgba(255,255,255,0.86)' : 'rgba(11,16,27,0.78)';
+    const pillBg = isLight ? 'rgba(255,255,255,0.88)' : 'rgba(11,16,27,0.82)';
     const pillStroke = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.22)';
 
     for (let c = 0; c < T.cols.length; c++) {
-      const screenX = (T.marginLeft + c * T.colGap) * kx + tx + barScreenW + 10;
-      const gapScreenW = T.colGap * kx - barScreenW - 24;
-      const maxLabelW = (c === T.cols.length - 1)
-        ? Math.max(460, Math.min(1400, 960 * Math.max(0.55, kx)))
-        : Math.max(140, Math.min(1300, gapScreenW));
+      const isLastCol = c === T.cols.length - 1;
+      const colScreenX = (T.marginLeft + c * T.colGap) * kx + tx;
+      const screenX = colScreenX + barScreenW + 6;
+      // Strict horizontal budget: never bleed into the next column's bar!
+      const rawGapW = T.colGap * kx - barScreenW - 14;
+      const maxLabelW = isLastCol
+        ? Math.max(115, Math.min(1400, isPanorama ? Math.max(125, cssW - screenX - 10) : 960 * Math.max(0.55, kx)))
+        : Math.max(0, Math.min(1300, rawGapW));
+
+      if (maxLabelW < 46) continue; // skip labels only if columns are compressed super tight
       if (screenX > cssW + 20 || screenX + maxLabelW < -20) continue;
 
+      const compactCol = maxLabelW < 185;
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
       let lastDrawnBottom = -9999;
@@ -767,16 +813,22 @@
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
 
-        // Collision guard & LOD thresholds based on TRUE money screen height!
-        if (sh < 9.5 && !isSel) continue;
-        if (pinnedY - 7 < lastDrawnBottom && !isSel) continue;
+        // In full panorama mode, only label prominent nodes cleanly so the overview looks gallery-clean
+        const minHForLabel = compactCol ? 14 : 9.5;
+        if (sh < minHForLabel && !isSel) continue;
+        if (pinnedY - (compactCol ? 9 : 7) < lastDrawnBottom && !isSel) continue;
 
         ctx.globalAlpha = isHi ? 1 : 0.2;
-        const displayName = (sh >= 48 && n.fullName) ? n.fullName : n.name;
+        // Use clean short Ministry names when columns are narrow in panorama mode
+        const shortMinName = (compactCol && n.kind === 'min' && state.officials?.ministries?.[n.code]?.short)
+          ? state.officials.ministries[n.code].short
+          : null;
+        const displayName = shortMinName || ((sh >= 48 && !compactCol && n.fullName) ? n.fullName : n.name);
         const personShort = state.showNames ? getNodePersonLine(n) : '';
         const showP = !!personShort && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
 
-        if (sh >= 88 || (isSel && sh >= 64)) {
+        if (!compactCol && (sh >= 88 || (isSel && sh >= 64))) {
+          // FULL UNTRUNCATED ZOOMED CARD
           ctx.font = '700 13px Inter, sans-serif';
           const titleLines = wrapCanvasText(ctx, displayName, maxLabelW - 14, 3);
           const personLines = (state.showNames && showP) ? getNodeFullPersonDetails(n) : [];
@@ -815,31 +867,63 @@
           ctx.lineWidth = isSel ? 1.4 : 1;
           const bw = Math.min(maxLabelW, maxLineW + 16);
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(screenX - 5, adjTop, bw, adjTotalH, 6);
-          else ctx.rect(screenX - 5, adjTop, bw, adjTotalH);
+          if (ctx.roundRect) ctx.roundRect(screenX - 4, adjTop, bw, adjTotalH, 6);
+          else ctx.rect(screenX - 4, adjTop, bw, adjTotalH);
           ctx.fill();
           ctx.stroke();
 
           let cy = adjTop + 14;
           ctx.font = '700 13px Inter, sans-serif';
           ctx.fillStyle = textMain;
-          for (const tl of titleLines) {
-            ctx.fillText(tl, screenX + 3, cy);
-            cy += lineHTitle;
-          }
+          for (const tl of titleLines) { ctx.fillText(tl, screenX + 3, cy); cy += lineHTitle; }
           ctx.font = '600 11.5px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
-          for (const ml of metaLines) {
-            ctx.fillText(ml, screenX + 3, cy);
-            cy += 15.5;
-          }
+          for (const ml of metaLines) { ctx.fillText(ml, screenX + 3, cy); cy += 15.5; }
           ctx.font = '500 11px Inter, sans-serif';
           ctx.fillStyle = textDim;
-          for (const pl of wrappedPerson) {
-            ctx.fillText(pl, screenX + 3, cy);
-            cy += lineHSub;
-          }
+          for (const pl of wrappedPerson) { ctx.fillText(pl, screenX + 3, cy); cy += lineHSub; }
           lastDrawnBottom = adjTop + adjTotalH + 4;
+        } else if (compactCol) {
+          // CLEAN PANORAMA LABEL (strictly fits inside narrow column gap with subtle readability pill!)
+          const titleFont = '700 10px Inter, sans-serif';
+          const valFont = '600 9.5px "JetBrains Mono", monospace';
+          ctx.font = titleFont;
+          const tLine = wrapCanvasText(ctx, displayName, maxLabelW - 8, 1)[0];
+          const vLine = fmtEurCompact(n.value);
+          ctx.font = valFont;
+          const vFit = wrapCanvasText(ctx, vLine, maxLabelW - 8, 1)[0];
+          const showTwo = sh >= 24;
+          const pName = (showP && sh >= 38 && maxLabelW >= 90) ? wrapCanvasText(ctx, '👤 ' + personShort, maxLabelW - 8, 1)[0] : '';
+
+          ctx.font = titleFont;
+          let bw = ctx.measureText(tLine).width;
+          ctx.font = valFont;
+          if (showTwo) bw = Math.max(bw, ctx.measureText(vFit).width);
+          if (pName) { ctx.font = '500 9px Inter, sans-serif'; bw = Math.max(bw, ctx.measureText(pName).width); }
+          bw = Math.min(maxLabelW, bw + 8);
+          const bh = pName ? 34 : (showTwo ? 24 : 14);
+          const topY = pinnedY - bh * 0.5;
+
+          ctx.fillStyle = pillBg;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(screenX - 3, topY, bw, bh, 4);
+          else ctx.rect(screenX - 3, topY, bw, bh);
+          ctx.fill();
+
+          ctx.font = titleFont;
+          ctx.fillStyle = textMain;
+          ctx.fillText(tLine, screenX + 1, topY + 7.5);
+          if (showTwo) {
+            ctx.font = valFont;
+            ctx.fillStyle = textAccent;
+            ctx.fillText(vFit, screenX + 1, topY + 18);
+          }
+          if (pName) {
+            ctx.font = '500 9px Inter, sans-serif';
+            ctx.fillStyle = textDim;
+            ctx.fillText(pName, screenX + 1, topY + 28.5);
+          }
+          lastDrawnBottom = topY + bh + 3;
         } else if (sh >= 46 || (isSel && sh >= 32)) {
           ctx.font = '700 12.5px Inter, sans-serif';
           const titleLines = wrapCanvasText(ctx, displayName, maxLabelW, sh >= 62 ? 2 : 1);
@@ -847,10 +931,7 @@
           let cy = pinnedY - totalBlockH / 2 + 7;
 
           ctx.fillStyle = textMain;
-          for (const tl of titleLines) {
-            ctx.fillText(tl, screenX, cy);
-            cy += 15;
-          }
+          for (const tl of titleLines) { ctx.fillText(tl, screenX, cy); cy += 15; }
           ctx.font = '600 11px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
           const valLine = `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})${n.parent ? ' · ' + fmtPct(n.value, n.parent.value) + ' no vecāka' : ''}`;
@@ -880,7 +961,7 @@
           ctx.font = '600 10px "JetBrains Mono", monospace';
           const valW = ctx.measureText(valStr).width;
           ctx.font = '600 10.5px Inter, sans-serif';
-          const titleW = Math.max(60, maxLabelW - valW - 6);
+          const titleW = Math.max(40, maxLabelW - valW - 6);
           const tStr = wrapCanvasText(ctx, displayName, titleW, 1)[0];
           ctx.fillStyle = textMain;
           ctx.fillText(tStr, screenX, pinnedY);
@@ -906,16 +987,19 @@
     const T = state.tree;
     const host = document.getElementById('stickyCols');
     const { x: tx, kx } = state.cam;
+    const colScreenGap = T.colGap * kx;
+    const useShort = colScreenGap < 185;
     let html = '';
     let lastRight = -999;
     for (let c = 0; c < T.colDefs.length; c++) {
       const cd = T.colDefs[c];
-      const sx = Math.max(8, cd.x * kx + tx);
-      if (cd.x * kx + tx < -200 || sx > cssW + 20) continue;
-      if (sx < lastRight + 10) continue;
-      const text = `${cd.label} (${cd.count})`;
+      const rawX = cd.x * kx + tx;
+      if (rawX < -160 || rawX > cssW + 20) continue;
+      const sx = Math.max(8, rawX);
+      if (sx < lastRight + 4) continue;
+      const text = useShort ? (cd.short || cd.label) : `${cd.label} (${cd.count})`;
       html += `<div class="sticky-col-label" style="left:${sx.toFixed(0)}px">${escHtml(text)}</div>`;
-      lastRight = sx + text.length * 7.2 + 22;
+      lastRight = sx + text.length * 6.5 + 16;
     }
     host.innerHTML = html;
   }
@@ -1014,12 +1098,8 @@
   function setFitAllCam(animate = true) {
     const T = state.tree;
     if (!T) return;
-    const wrap = document.getElementById('stageWrap');
-    const w = wrap.clientWidth || 1000;
-    const h = wrap.clientHeight || 700;
-    const ky = Math.max(0.02, (h - 70) / T.height);
-    const kx = Math.max(0.10, Math.min(0.95, (w - 40) / T.width));
-    const target = { kx, ky, x: Math.max(16, (w - T.width * kx) / 2), y: 34 };
+    const { fitKx, fitKy, fitX, fitY } = getFitMetrics();
+    const target = { kx: fitKx, ky: fitKy, x: fitX, y: fitY };
     if (animate) animateCam(target);
     else { state.cam = target; drawCanvas(); }
   }
@@ -1128,11 +1208,23 @@
         return;
       }
 
+      const { fitKx, fitKy, fitX, fitY } = getFitMetrics();
+      const minKy = fitKy * 0.92;
       const factor = Math.exp(-e.deltaY * 0.0020);
-      const newKy = Math.max(0.03, Math.min(500000, state.cam.ky * factor));
+      const newKy = Math.max(minKy, Math.min(500000, state.cam.ky * factor));
       const newKx = computeKxForKy(newKy);
-      state.cam.x = mx - (mx - state.cam.x) * (newKx / state.cam.kx);
-      state.cam.y = my - (my - state.cam.y) * (newKy / state.cam.ky);
+
+      let nx = mx - (mx - state.cam.x) * (newKx / state.cam.kx);
+      let ny = my - (my - state.cam.y) * (newKy / state.cam.ky);
+
+      // As user zooms all the way out near fit-all panorama, gently guide the whole 8-column tree into center frame!
+      if (e.deltaY > 0 && newKy <= fitKy * 1.45) {
+        const pull = Math.min(0.38, Math.max(0.08, (fitKy * 1.45 - newKy) / (fitKy * 0.55) * 0.35));
+        nx = nx + (fitX - nx) * pull;
+        ny = ny + (fitY - ny) * pull;
+      }
+      state.cam.x = nx;
+      state.cam.y = ny;
       state.cam.kx = newKx;
       state.cam.ky = newKy;
       requestDraw();
@@ -1796,9 +1888,14 @@
       }, 240);
     };
     document.getElementById('zoomOut').onclick = () => {
+      const { fitKx, fitKy, fitX, fitY } = getFitMetrics();
       const wrap = document.getElementById('stageWrap');
       const cx = wrap.clientWidth * 0.5, cy = wrap.clientHeight * 0.5;
-      const newKy = Math.max(0.03, state.cam.ky / 2.0);
+      const newKy = Math.max(fitKy, state.cam.ky / 2.0);
+      if (newKy <= fitKy * 1.12) {
+        animateCam({ kx: fitKx, ky: fitKy, x: fitX, y: fitY }, 280);
+        return;
+      }
       const newKx = computeKxForKy(newKy);
       animateCam({
         kx: newKx, ky: newKy,

@@ -926,7 +926,7 @@
     document.getElementById('minimapNodes').textContent = `${graph.nodes.length} mezgli`;
 
     renderMinimap(graph);
-    if (autoFit) fitToStage(false);
+    if (autoFit) fitToStage(false, true);
     else updateMinimapViewport();
   }
 
@@ -974,16 +974,19 @@
     svg.call(state.zoomBehavior).on('dblclick.zoom', null);
   }
 
-  function fitToStage(animate = true) {
+  function fitToStage(animate = true, preferReadable = false) {
     if (!state.graph) return;
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
     const gw = state.graph.width;
     const gh = state.graph.height;
-    const scale = Math.min((w - 36) / gw, (h - 36) / gh, 1.15);
+    const fitBoth = Math.min((w - 36) / gw, (h - 56) / gh, 1.15);
+    const fitWidth = Math.min((w - 36) / gw, 1.0);
+    // On initial render of very tall diagrams, use width-fit (readable text!) aligned near top
+    const scale = preferReadable && fitBoth < 0.42 ? Math.min(fitWidth, 0.56) : fitBoth;
     const tx = Math.max(16, (w - gw * scale) / 2);
-    const ty = 18;
+    const ty = preferReadable && fitBoth < 0.42 ? 44 : 20;
     const t = d3.zoomIdentity.translate(tx, ty).scale(scale);
     const svg = d3.select('#sankeySvg');
     if (animate) svg.transition().duration(420).call(state.zoomBehavior.transform, t);
@@ -1141,6 +1144,7 @@
     document.getElementById('inspTitle').textContent = node.fullName || node.name;
 
     const body = document.getElementById('inspBody');
+    body.scrollTop = 0;
     const pctState = fmtPct(node.value, state.totalStateCents);
     const pctView = fmtPct(node.value, state.graph.viewTotal);
 

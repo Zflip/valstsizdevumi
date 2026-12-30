@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
 </head>
 <body>
-  <!-- TOP HEADER -->
+  <!-- TOP HEADER (ROW 1: BRAND + SEARCH + ACTIONS) -->
   <header class="topbar">
     <div class="topbar-brand">
       <div class="lv-flag" aria-hidden="true"><span></span></div>
@@ -22,53 +22,11 @@
       </div>
     </div>
 
-    <div class="topbar-controls">
-      <!-- Year selector -->
-      <div class="control-group" title="Izvēlies budžeta periodu">
-        <label class="ctrl-label">Periods</label>
-        <div class="segmented" id="yearToggle">
-          <button class="seg-btn active" data-year="2025">2025 <small>pilns gads</small></button>
-          <button class="seg-btn" data-year="2026">2026 <small>Jan–Nov</small></button>
-        </div>
-      </div>
-
-      <!-- View perspective -->
-      <div class="control-group" title="Sankija diagrammas griezums">
-        <label class="ctrl-label" for="viewMode">Griezums</label>
-        <select id="viewMode" class="ctrl-select">
-          <option value="ministries">Ministrijas → Iestādes → Programmas</option>
-          <option value="ekk">Ministrijas → Izdevumu veidi (EKK)</option>
-          <option value="cofog">Valsts funkcijas (COFOG) → Ministrijas</option>
-          <option value="full">Pilnais izvērsums (Visas 30 ministrijas + 169 iestādes)</option>
-        </select>
-      </div>
-
-      <!-- Consolidation mode -->
-      <div class="control-group" title="NETO izslēdz starpresoru transfertus (bez dubultās uzskaites)">
-        <label class="ctrl-label">Uzskaite</label>
-        <div class="segmented" id="consToggle">
-          <button class="seg-btn active" data-cons="neto">NETO</button>
-          <button class="seg-btn" data-cons="bruto">BRUTO</button>
-        </div>
-      </div>
-
-      <!-- Budget type filter -->
-      <div class="control-group">
-        <label class="ctrl-label" for="btypeFilter">Budžets</label>
-        <select id="btypeFilter" class="ctrl-select">
-          <option value="ALL">Visi budžeti</option>
-          <option value="P">Pamatbudžets</option>
-          <option value="S">Speciālais budžets</option>
-          <option value="Z">Ziedojumi un dāvinājumi</option>
-        </select>
-      </div>
-
-      <!-- Global search -->
-      <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="globalSearch" type="search" placeholder="Meklēt amatpersonu, ministriju, iestādi, programmu vai EKK..." autocomplete="off" />
-        <div id="searchResults" class="search-dropdown hidden"></div>
-      </div>
+    <!-- Global search -->
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="globalSearch" type="search" placeholder="Meklēt amatpersonu, ministriju, iestādi, programmu vai EKK..." autocomplete="off" />
+      <div id="searchResults" class="search-dropdown hidden"></div>
     </div>
 
     <div class="topbar-actions">
@@ -86,31 +44,69 @@
     </div>
   </header>
 
-  <!-- KPI & BREADCRUMB STRIP -->
+  <!-- FILTER & KPI TOOLBAR (ROW 2) -->
   <section class="subbar">
-    <nav id="breadcrumbs" class="breadcrumbs" aria-label="Navigācijas ceļš">
-      <button class="crumb active" data-depth="0">🇱🇻 Visi valsts izdevumi</button>
-    </nav>
+    <div class="topbar-controls">
+      <div class="control-group" title="Izvēlies budžeta periodu">
+        <label class="ctrl-label">Periods</label>
+        <div class="segmented" id="yearToggle">
+          <button class="seg-btn active" data-year="2025">2025 <small>pilns gads</small></button>
+          <button class="seg-btn" data-year="2026">2026 <small>Jan–Nov</small></button>
+        </div>
+      </div>
+
+      <div class="control-group" title="Sankija diagrammas griezums">
+        <label class="ctrl-label" for="viewMode">Griezums</label>
+        <select id="viewMode" class="ctrl-select">
+          <option value="ministries">Ministrijas → Iestādes → Programmas</option>
+          <option value="ekk">Ministrijas → Izdevumu veidi (EKK)</option>
+          <option value="cofog">Valsts funkcijas (COFOG) → Ministrijas</option>
+          <option value="full">Pilnais izvērsums (Visas 30 ministrijas + 169 iestādes)</option>
+        </select>
+      </div>
+
+      <div class="control-group" title="NETO izslēdz starpresoru transfertus (bez dubultās uzskaites)">
+        <label class="ctrl-label">Uzskaite</label>
+        <div class="segmented" id="consToggle">
+          <button class="seg-btn active" data-cons="neto">NETO</button>
+          <button class="seg-btn" data-cons="bruto">BRUTO</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="ctrl-label" for="btypeFilter">Budžets</label>
+        <select id="btypeFilter" class="ctrl-select">
+          <option value="ALL">Visi budžeti</option>
+          <option value="P">Pamatbudžets</option>
+          <option value="S">Speciālais budžets</option>
+          <option value="Z">Ziedojumi un dāvinājumi</option>
+        </select>
+      </div>
+    </div>
 
     <div class="kpi-strip">
       <div class="kpi-pill">
-        <span class="kpi-label">Kopā skatā (līdz centam)</span>
+        <span class="kpi-label">Kopā skatā</span>
         <strong id="kpiTotal" class="kpi-val mono">—</strong>
       </div>
       <div class="kpi-pill">
-        <span class="kpi-label">Resori / Iestādes</span>
+        <span class="kpi-label">Struktūra</span>
         <strong id="kpiCounts" class="kpi-val mono">—</strong>
       </div>
-      <div class="kpi-pill">
-        <span class="kpi-label">2026. g. likuma plāns (FM)</span>
-        <strong id="kpiPlan" class="kpi-val mono">17 960 287 825,00 €</strong>
-      </div>
       <div class="kpi-pill highlight-pill">
-        <span class="kpi-label">Valdība (uz 12.2026.)</span>
+        <span class="kpi-label">Valdība</span>
         <strong id="kpiCabinet" class="kpi-val">Andra Kulberga 2. MK</strong>
       </div>
     </div>
   </section>
+
+  <!-- BREADCRUMB BAR (ROW 3) -->
+  <div class="crumbbar">
+    <nav id="breadcrumbs" class="breadcrumbs" aria-label="Navigācijas ceļš">
+      <button class="crumb active" data-depth="0">🇱🇻 Visi valsts izdevumi</button>
+    </nav>
+    <div class="crumb-plan">2026. g. likuma plāns (FM): <strong id="kpiPlan" class="mono">17 960 287 825,00 €</strong></div>
+  </div>
 
   <!-- MAIN WORKSPACE: SANKEY STAGE + INSPECTOR DRAWER -->
   <main class="workspace">

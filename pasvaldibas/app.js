@@ -20,7 +20,9 @@
     drillPath: [],
     showNames: true,
     cutScenario: false,
-    cutTierFilter: null,   // null | 0 | 1 | 2 | 3
+    cutTierFilter: null,   // null | 'urgent' | 0 | 1 | 2 | 3
+    cutSpotlight: null,    // { leaves: Set, ancestors: Set, sorted: Node[] }
+    urgentSort: 'score',   // 'score' | 'value'
     tree: null,
     hoveredNode: null,
     selectedNode: null,
@@ -270,6 +272,7 @@
   }
 
   function scoreToBand(score) {
+    if (score <= 15) return 'urgent';
     if (score <= 30) return 0;
     if (score <= 55) return 1;
     if (score <= 78) return 2;
@@ -370,9 +373,9 @@
     }
 
     // Specific EKK7 operational lines
-    if (e7Code === '2520') { score = 4; reason = 'Sankcijas, līgumsodi un zaudējumu atlīdzība — pilnībā novēršami tēriņi'; }
-    else if (e7Code === '2231' || e7Code === '2314') { score = Math.min(score, 8); reason = 'Sabiedriskie pasākumi, reklāma, svētki un reprezentācija'; }
-    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') { score = Math.min(score - 28, 10); reason = 'Komandējumi, ārzemju braucieni un dienas naudas'; }
+    if (e7Code === '2520') { score = 1; reason = 'Sankcijas, līgumsodi un zaudējumu atlīdzība — pilnībā novēršami tēriņi'; }
+    else if (e7Code === '2231' || e7Code === '2314') { score = Math.min(score, 5); reason = 'Sabiedriskie pasākumi, reklāma, svētki un reprezentācija'; }
+    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') { score = Math.min(score - 28, 8); reason = 'Komandējumi, ārzemju braucieni un dienas naudas'; }
     else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
       if (c1Code2 === '09' || c1Code2 === '03' || c1Code2 === '10') score -= 12;
       else { score = Math.min(score - 24, 19); reason = 'Prēmijas, naudas balvas un administratīvās piemaksas'; }
@@ -776,7 +779,7 @@
     let totalNodes = 0;
     let totalLeaves = 0;
     const cols = Array.from({ length: pipe.length }, () => []);
-    const tierTotals = [0, 0, 0, 0];
+    const tierTotals = { urgent: 0, 0: 0, 1: 0, 2: 0, 3: 0 };
 
     function finalize(node) {
       totalNodes++;
@@ -789,7 +792,7 @@
           node.cutTier = scoreToBand(avgScore);
           node.cutColor = scoreToGradientColor(avgScore);
           node.color = node.cutColor;
-          tierTotals[node.cutTier] += node.value;
+          tierTotals[node.cutTier] = (tierTotals[node.cutTier] || 0) + node.value;
         }
       } else {
         const list = Array.from(node.childrenMap.values()).filter(ch => ch.value > 0);
@@ -958,6 +961,28 @@
     return set;
   }
 
+  function computeCutSpotlight() {
+    const T = state.tree;
+    if (!T || !state.cutScenario || state.cutTierFilter === null) {
+      state.cutSpotlight = null;
+      return;
+    }
+    const leaves = new Set();
+    const ancestors = new Set();
+    const sorted = [];
+    const lastCol = T.cols[T.cols.length - 1];
+    for (let i = 0; i < lastCol.length; i++) {
+      const n = lastCol[i];
+      if (n.cutTier === state.cutTierFilter) {
+        leaves.add(n);
+        sorted.push(n);
+        let p = n.parent;
+        while (p) { ancestors.add(p); p = p.parent; }
+      }
+    }
+    state.cutSpotlight = { leaves, ancestors, sorted };
+  }
+
   function requestDraw() {
     if (state.rafPending) return;
     state.rafPending = true;
@@ -1036,6 +1061,8 @@
 
     const activeNode = state.hoveredNode || state.selectedNode;
     const highlightSet = state.hoveredNode ? getLineageSet(state.hoveredNode) : null;
+    const spot = state.cutScenario && state.cutTierFilter !== null ? state.cutSpotlight : null;
+    const isUrgentSpot = spot && state.cutTierFilter === 'urgent';
     const barScreenW = Math.max(7, Math.min(26, T.nodeW * kx));
 
     // 1. RIBBONS
@@ -1049,6 +1076,7 @@
       const sxMid = (sxParentRight + sxChildLeft) * 0.5;
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
+      const isLastCol = c === T.cols.length - 1;
 
       for (let i = startIdx; i < arr.length; i++) {
         const ch = arr[i];
@@ -1058,20 +1086,31 @@
 
         const sh = ch.h * ky;
         const isHi = highlightSet ? highlightSet.has(ch) : false;
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && ch.cutTier !== state.cutTierFilter;
-        if (sh < 0.04 && !isHi) continue;
+        const isSpotLeaf = spot && isLastCol && spot.leaves.has(ch);
+        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(ch);
+        const spotDim = spot && !isSpotLeaf && !isSpotAnc;
+        if (sh < 0.04 && !isHi && !isSpotLeaf) continue;
 
-        const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05)
-          : tierDim ? 0.04
-          : (state.cutScenario && c === T.cols.length - 1) ? 0.56
-          : (isPanorama ? 0.36 : 0.30);
-        ctx.fillStyle = ch.color || p.color || '#38bdf8';
-        ctx.globalAlpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.18, sh / 0.5) : baseAlpha;
+        let alpha;
+        if (highlightSet) {
+          alpha = isHi ? 0.82 : 0.04;
+        } else if (spot) {
+          if (isSpotLeaf) alpha = isUrgentSpot ? 0.90 : 0.78;
+          else if (isSpotAnc) alpha = isUrgentSpot ? 0.36 : 0.34;
+          else alpha = 0.032;
+        } else {
+          const baseA = (state.cutScenario && isLastCol) ? 0.56 : (isPanorama ? 0.36 : 0.30);
+          alpha = sh < 0.5 && !isHi ? baseA * Math.max(0.18, sh / 0.5) : baseA;
+        }
 
+        ctx.fillStyle = (isSpotLeaf && isUrgentSpot) ? '#ff1e3c' : (ch.color || p.color || '#38bdf8');
+        ctx.globalAlpha = alpha;
+
+        const minRibH = (isSpotLeaf && isUrgentSpot) ? 2.4 : (isSpotLeaf ? 1.4 : (isHi ? 1.2 : 0.25));
         const sy0 = ch.sy0 * ky + ty;
-        const sy1 = sy0 + Math.max(sh, isHi ? 1.2 : 0.25);
+        const sy1 = sy0 + Math.max(sh, minRibH);
         const ty0 = ch.y0 * ky + ty;
-        const ty1 = ty0 + Math.max(sh, isHi ? 1.2 : 0.25);
+        const ty1 = ty0 + Math.max(sh, minRibH);
 
         ctx.beginPath();
         ctx.moveTo(sxParentRight, sy0);
@@ -1091,6 +1130,7 @@
       const sxBar = colX * kx + tx;
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
+      const isLastCol = c === T.cols.length - 1;
 
       for (let i = startIdx; i < arr.length; i++) {
         const n = arr[i];
@@ -1098,19 +1138,40 @@
         const sh = n.h * ky;
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && n.cutTier !== state.cutTierFilter;
-        if (sh < 0.04 && !isSel && !isHi) continue;
+        const isSpotLeaf = spot && isLastCol && spot.leaves.has(n);
+        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(n);
+        const spotDim = spot && !isSpotLeaf && !isSpotAnc;
+        if (sh < 0.04 && !isSel && !isHi && !isSpotLeaf) continue;
 
         const sy0 = n.y0 * ky + ty;
-        const drawH = isSel ? Math.max(sh, 2.5) : Math.max(sh, 0.25);
-        ctx.globalAlpha = tierDim ? 0.08 : (isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18);
-        ctx.fillStyle = n.color || '#38bdf8';
-        ctx.fillRect(sxBar, sy0, barScreenW, drawH);
+        const drawH = (isSpotLeaf && isUrgentSpot) ? Math.max(sh, 4.5)
+          : isSpotLeaf ? Math.max(sh, 3.0)
+          : isSel ? Math.max(sh, 2.5)
+          : Math.max(sh, 0.25);
 
-        if (isSel || sh >= 4) {
-          ctx.strokeStyle = isSel ? '#ffffff' : strokeBar;
-          ctx.lineWidth = isSel ? 2 : 0.8;
+        ctx.globalAlpha = spotDim ? 0.06
+          : isSpotLeaf ? 1
+          : isSpotAnc ? 0.90
+          : (isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18);
+
+        if (isSpotLeaf && isUrgentSpot) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 30, 60, 0.85)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = '#ff1e3c';
+          ctx.fillRect(sxBar, sy0, barScreenW, drawH);
+          ctx.restore();
+          ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(255, 196, 204, 0.9)';
+          ctx.lineWidth = isSel ? 2.2 : 1.1;
           ctx.strokeRect(sxBar, sy0, barScreenW, drawH);
+        } else {
+          ctx.fillStyle = n.color || '#38bdf8';
+          ctx.fillRect(sxBar, sy0, barScreenW, drawH);
+          if (isSel || sh >= 4 || isSpotLeaf) {
+            ctx.strokeStyle = isSel ? '#ffffff' : strokeBar;
+            ctx.lineWidth = isSel ? 2 : 0.8;
+            ctx.strokeRect(sxBar, sy0, barScreenW, drawH);
+          }
         }
       }
     }
@@ -1153,13 +1214,40 @@
 
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && c === T.cols.length - 1 && n.cutTier !== state.cutTierFilter;
+        const isSpotLeaf = spot && isLastCol && spot.leaves.has(n);
+        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(n);
+        const spotDim = spot && !isSpotLeaf && !isSpotAnc;
 
-        const minHForLabel = compactCol ? 14 : 9.5;
+        if (spotDim && isLastCol) continue;
+        const minHForLabel = (isSpotLeaf && isUrgentSpot) ? 0 : (compactCol ? 14 : 9.5);
         if (sh < minHForLabel && !isSel) continue;
         if (pinnedY - (compactCol ? 9 : 7) < lastDrawnBottom && !isSel) continue;
 
-        ctx.globalAlpha = tierDim ? 0.12 : (isHi ? 1 : 0.2);
+        ctx.globalAlpha = spotDim ? 0.12 : (isHi ? 1 : 0.2);
+
+        // Special crisp crimson spotlight pill for highlighted urgent cuts (1-15/100)
+        if (isSpotLeaf && isUrgentSpot && sh < 46) {
+          const scoreTag = `${Math.round(n.cutScore)}/100`;
+          const valTag = fmtEurCompact(n.value);
+          const badgeTxt = `🔥 ${scoreTag} · ${n.name} · ${valTag}`;
+          ctx.font = '700 10.5px Inter, sans-serif';
+          const fitTxt = wrapCanvasText(ctx, badgeTxt, maxLabelW - 10, 1)[0];
+          const bw = Math.min(maxLabelW, ctx.measureText(fitTxt).width + 12);
+          const bh = 18;
+          const topY = pinnedY - bh * 0.5;
+          ctx.fillStyle = isLight ? 'rgba(254, 226, 226, 0.96)' : 'rgba(69, 10, 10, 0.92)';
+          ctx.strokeStyle = '#ff2e4c';
+          ctx.lineWidth = isSel ? 1.8 : 1.1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(screenX - 3, topY, bw, bh, 5);
+          else ctx.rect(screenX - 3, topY, bw, bh);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = isLight ? '#991b1b' : '#fecaca';
+          ctx.fillText(fitTxt, screenX + 3, topY + 9.5);
+          lastDrawnBottom = topY + bh + 3;
+          continue;
+        }
         const displayName = (compactCol && n.shortName) ? n.shortName : ((sh >= 48 && !compactCol && n.fullName) ? n.fullName : n.name);
         const personShort = state.showNames ? getNodePersonLine(n) : '';
         const showP = !!personShort && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
@@ -2124,6 +2212,97 @@
     rebuildAndRender(true);
   }
 
+  // ---- URGENT CUTS (1-15/100) SPOTLIGHT INSPECTOR ----
+  function renderUrgentInspector() {
+    const T = state.tree;
+    if (!T || !state.cutSpotlight) return;
+    const list = state.cutSpotlight.sorted.slice();
+    if (state.urgentSort === 'score') {
+      list.sort((a, b) => (a.cutScore - b.cutScore) || (b.value - a.value));
+    } else {
+      list.sort((a, b) => b.value - a.value);
+    }
+    const totalUrgent = list.reduce((acc, n) => acc + n.value, 0);
+
+    document.getElementById('inspKind').textContent = '🔥 Griezt nekavējoties';
+    document.getElementById('inspCode').textContent = '1–15 / 100';
+    document.getElementById('inspTitle').textContent = 'Vietas, kuras jāgriež pirmās';
+
+    const body = document.getElementById('inspBody');
+    body.scrollTop = 0;
+
+    body.innerHTML = `
+      <div class="stat-card" style="border-color:rgba(255,46,76,0.6);background:rgba(220,38,38,0.10)">
+        <div class="stat-big mono" style="color:#ff4d6d">${fmtEur(totalUrgent)}</div>
+        <div class="stat-subrow">
+          <span><strong>${fmtPct(totalUrgent, T.root.value)}</strong> no skata</span>
+          <span><strong>${list.length}</strong> izceltās pozīcijas (1–15/100)</span>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">1→15 pēc prioritātes</button>
+        <button id="btnUrgSortVal" class="${state.urgentSort === 'value' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45">
+        Diagrammā ar sarkanu gaismu izcelti visi <strong>1–15/100</strong> zari un to pilnais ceļš no pašvaldības. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
+      </div>
+
+      <div class="child-list">
+        ${list.slice(0, 150).map((n, idx) => {
+          const ancestors = [];
+          let p = n.parent;
+          while (p && p.col > 0) { ancestors.unshift(trunc(p.shortName || p.name, 26)); p = p.parent; }
+          const person = getNodePersonLine(n);
+          return `
+            <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.38)">
+              <div class="child-row-top">
+                <div class="child-name"><span class="urgent-score-pill mono">${Math.round(n.cutScore)}/100</span>${escHtml(n.name)}</div>
+                <div class="child-val mono" style="color:#ff6b81">${fmtEur(n.value)}</div>
+              </div>
+              <div class="child-sub">
+                <span>${escHtml(ancestors.join(' › '))}</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.35">${escHtml(n.cutReason)}${person ? ' · 👤 ' + escHtml(trunc(person, 28)) : ''}</div>
+            </div>`;
+        }).join('')}
+        ${list.length > 150 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${list.length - 150} pozīcijas</div>` : ''}
+      </div>
+    `;
+
+    document.getElementById('btnUrgSortScore').onclick = () => { state.urgentSort = 'score'; renderUrgentInspector(); };
+    document.getElementById('btnUrgSortVal').onclick = () => { state.urgentSort = 'value'; renderUrgentInspector(); };
+    body.querySelectorAll('[data-uidx]').forEach(el => {
+      const target = list[+el.dataset.uidx];
+      el.onclick = () => {
+        state.selectedNode = target;
+        zoomToNode(target);
+        requestDraw();
+      };
+    });
+  }
+
+  function syncCutUiState() {
+    const btnCut = document.getElementById('btnCutScenario');
+    const btnUrg = document.getElementById('btnUrgentCuts');
+    if (btnCut) {
+      btnCut.classList.toggle('active', state.cutScenario);
+      btnCut.setAttribute('aria-pressed', String(state.cutScenario));
+    }
+    const isUrg = state.cutScenario && state.cutTierFilter === 'urgent';
+    if (btnUrg) {
+      btnUrg.classList.toggle('active', isUrg);
+      btnUrg.setAttribute('aria-pressed', String(isUrg));
+    }
+    document.querySelectorAll('.sc-chip').forEach(c => {
+      const raw = c.dataset.tier;
+      const t = raw === 'urgent' ? 'urgent' : +raw;
+      c.classList.toggle('selected', state.cutScenario && state.cutTierFilter === t);
+    });
+    document.getElementById('scClearFilter')?.classList.toggle('hidden', !state.cutScenario || state.cutTierFilter === null);
+  }
+
   // ---- MAIN REBUILD PIPELINE ----
   function rebuildAndRender(resetCamera = true) {
     const tree = buildTree();
@@ -2138,14 +2317,18 @@
     if (scBar) {
       scBar.classList.toggle('hidden', !state.cutScenario);
       if (state.cutScenario && tree.tierTotals) {
-        const [b0, b1, b2, b3] = tree.tierTotals;
+        const tt = tree.tierTotals;
         const tot = Math.max(1, tree.root.value);
-        document.getElementById('scB0Val').textContent = `${fmtEurCompact(b0)} (${fmtPct(b0, tot)})`;
-        document.getElementById('scB1Val').textContent = `${fmtEurCompact(b1)} (${fmtPct(b1, tot)})`;
-        document.getElementById('scB2Val').textContent = `${fmtEurCompact(b2)} (${fmtPct(b2, tot)})`;
-        document.getElementById('scB3Val').textContent = `${fmtEurCompact(b3)} (${fmtPct(b3, tot)})`;
+        const buEl = document.getElementById('scBUVal');
+        if (buEl) buEl.textContent = `${fmtEurCompact(tt.urgent || 0)} (${fmtPct(tt.urgent || 0, tot)})`;
+        document.getElementById('scB0Val').textContent = `${fmtEurCompact(tt[0] || 0)} (${fmtPct(tt[0] || 0, tot)})`;
+        document.getElementById('scB1Val').textContent = `${fmtEurCompact(tt[1] || 0)} (${fmtPct(tt[1] || 0, tot)})`;
+        document.getElementById('scB2Val').textContent = `${fmtEurCompact(tt[2] || 0)} (${fmtPct(tt[2] || 0, tot)})`;
+        document.getElementById('scB3Val').textContent = `${fmtEurCompact(tt[3] || 0)} (${fmtPct(tt[3] || 0, tot)})`;
       }
     }
+    computeCutSpotlight();
+    syncCutUiState();
 
     renderBreadcrumbsAndColNav();
     buildMinimapBase();
@@ -2157,7 +2340,13 @@
       drawCanvas();
     }
 
-    if (isMobile) {
+    if (state.cutScenario && state.cutTierFilter === 'urgent') {
+      renderUrgentInspector();
+      if (!isMobile) {
+        document.getElementById('inspector').classList.remove('collapsed');
+        document.getElementById('inspReopen').classList.add('hidden');
+      }
+    } else if (isMobile) {
       state.selectedNode = tree.root;
       renderInspector(tree.root);
       document.getElementById('inspector').classList.add('collapsed');
@@ -2219,20 +2408,55 @@
       btnCut.onclick = () => {
         state.cutScenario = !state.cutScenario;
         state.cutTierFilter = null;
-        btnCut.classList.toggle('active', state.cutScenario);
-        btnCut.setAttribute('aria-pressed', String(state.cutScenario));
-        document.querySelectorAll('.sc-chip').forEach(c => c.classList.remove('selected'));
-        document.getElementById('scClearFilter')?.classList.add('hidden');
         rebuildAndRender(false);
+      };
+    }
+
+    const btnUrg = document.getElementById('btnUrgentCuts');
+    if (btnUrg) {
+      btnUrg.onclick = () => {
+        if (state.cutScenario && state.cutTierFilter === 'urgent') {
+          state.cutTierFilter = null;
+          computeCutSpotlight();
+          syncCutUiState();
+          if (state.tree) renderInspector(state.selectedNode || state.tree.root);
+          requestDraw();
+        } else {
+          const needRebuild = !state.cutScenario;
+          state.cutScenario = true;
+          state.cutTierFilter = 'urgent';
+          if (needRebuild) {
+            rebuildAndRender(false);
+          } else {
+            computeCutSpotlight();
+            syncCutUiState();
+            renderUrgentInspector();
+            if (window.innerWidth > 780) {
+              document.getElementById('inspector').classList.remove('collapsed');
+              document.getElementById('inspReopen').classList.add('hidden');
+            }
+            requestDraw();
+          }
+        }
       };
     }
 
     document.querySelectorAll('.sc-chip').forEach(chip => {
       chip.onclick = () => {
-        const tier = +chip.dataset.tier;
+        const raw = chip.dataset.tier;
+        const tier = raw === 'urgent' ? 'urgent' : +raw;
         state.cutTierFilter = (state.cutTierFilter === tier) ? null : tier;
-        document.querySelectorAll('.sc-chip').forEach(c => c.classList.toggle('selected', +c.dataset.tier === state.cutTierFilter));
-        document.getElementById('scClearFilter')?.classList.toggle('hidden', state.cutTierFilter === null);
+        computeCutSpotlight();
+        syncCutUiState();
+        if (state.cutTierFilter === 'urgent') {
+          renderUrgentInspector();
+          if (window.innerWidth > 780) {
+            document.getElementById('inspector').classList.remove('collapsed');
+            document.getElementById('inspReopen').classList.add('hidden');
+          }
+        } else if (state.tree) {
+          renderInspector(state.selectedNode || state.tree.root);
+        }
         requestDraw();
       };
     });
@@ -2241,8 +2465,9 @@
     if (scReset) {
       scReset.onclick = () => {
         state.cutTierFilter = null;
-        document.querySelectorAll('.sc-chip').forEach(c => c.classList.remove('selected'));
-        scReset.classList.add('hidden');
+        computeCutSpotlight();
+        syncCutUiState();
+        if (state.tree) renderInspector(state.selectedNode || state.tree.root);
         requestDraw();
       };
     }

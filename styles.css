@@ -244,6 +244,50 @@ body {
   color: var(--text);
   box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
 }
+.btn-urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(220, 38, 38, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+[data-theme="light"] .btn-urgent {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.08);
+}
+.btn-urgent:hover {
+  background: rgba(220, 38, 38, 0.24);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+[data-theme="light"] .btn-urgent:hover { color: #991b1b; }
+.btn-urgent.active {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  border-color: #ff4d6d;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+.urgent-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2e4c;
+  box-shadow: 0 0 6px #ef4444;
+  flex-shrink: 0;
+}
+.btn-urgent.active .urgent-dot {
+  background: #ffffff;
+  box-shadow: 0 0 8px #ffffff;
+}
 .sc-grad-bar {
   display: inline-block;
   width: 28px;
@@ -316,10 +360,12 @@ body {
   flex-shrink: 0;
 }
 .sc-chip:hover { background: var(--bg-hover); }
+.sc-chip.sc-bu { border-color: rgba(255, 30, 60, 0.65); }
 .sc-chip.sc-b0 { border-color: rgba(220, 38, 38, 0.45); }
 .sc-chip.sc-b1 { border-color: rgba(249, 115, 22, 0.45); }
 .sc-chip.sc-b2 { border-color: rgba(234, 179, 8, 0.45); }
 .sc-chip.sc-b3 { border-color: rgba(22, 163, 74, 0.45); }
+.sc-chip.selected.sc-bu { background: rgba(220, 38, 38, 0.34); border-color: #ff2e4c; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
 .sc-chip.selected.sc-b0 { background: rgba(220, 38, 38, 0.24); border-color: #ef4444; }
 .sc-chip.selected.sc-b1 { background: rgba(249, 115, 22, 0.24); border-color: #f97316; }
 .sc-chip.selected.sc-b2 { background: rgba(234, 179, 8, 0.24); border-color: #eab308; }
@@ -365,6 +411,18 @@ body {
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
 }
 .cut-badge-reason { color: var(--text-dim); line-height: 1.45; font-size: 11.5px; }
+.urgent-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  background: #dc2626;
+  margin-right: 5px;
+  vertical-align: middle;
+}
 .ctrl-select:focus { outline: none; border-color: var(--accent); }
 
 .search-wrap {

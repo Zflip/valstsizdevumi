@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=15" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -104,6 +104,10 @@
           <span class="sc-grad-bar" aria-hidden="true"></span>
           <span>Taupības spektrs</span>
         </button>
+        <button id="btnUrgentCuts" class="btn-urgent" aria-pressed="false" title="Izcelt valsts izdevumus, kurus jāgriež pirmos — Griezt nekavējoties (1–15/100) un atvērt to sarakstu">
+          <span class="urgent-dot" aria-hidden="true"></span>
+          <span>Griezt pirmos (1–15)</span>
+        </button>
       </div>
     </div>
 
@@ -135,7 +139,10 @@
         <span class="sc-scale-grad"></span>
         <span class="sc-scale-lbl">Saglabāt</span>
       </div>
-      <button class="sc-chip sc-b0" data-tier="0" title="0–30 punkti: visvieglāk samazināmie / atliekamie tēriņi">
+      <button class="sc-chip sc-bu" data-tier="urgent" title="1–15 punkti: Griezt nekavējoties — izceļ pašus pirmos griežamos izdevumus un to ceļu diagrammā">
+        <i style="background:#ff1e3c"></i><strong>🔥 Nekavējoties (1–15)</strong> <span id="scBUVal" class="mono">—</span>
+      </button>
+      <button class="sc-chip sc-b0" data-tier="0" title="16–30 punkti: visvieglāk samazināmie / atliekamie tēriņi">
         <i style="background:#dc2626"></i><strong>Griezt vispirms</strong> <span id="scB0Val" class="mono">—</span>
       </button>
       <button class="sc-chip sc-b1" data-tier="1" title="31–55 punkti: pārskatāmie un optimizējamie tēriņi">
@@ -250,6 +257,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

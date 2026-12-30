@@ -323,6 +323,8 @@ body {
   gap: 12px;
   flex-shrink: 0;
   z-index: 19;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .crumb-plan {
@@ -545,7 +547,8 @@ body {
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 72%;
 }
 .col-nav::-webkit-scrollbar { display: none; }
 .col-pill {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -57,9 +57,9 @@
       <div class="control-group" title="Kādā secībā sadalīt visus valsts izdevumus">
         <label class="ctrl-label" for="viewMode">Hierarhija</label>
         <select id="viewMode" class="ctrl-select">
-          <option value="org">Pilnais koks: Ministrijas → Iestādes → Progr. → Apakšpr. → Projekti → EKK4 → EKK7</option>
-          <option value="cofog">COFOG funkcijas (10 → 97) → Ministrijas → Iestādes → Progr. → Projekti → EKK7</option>
-          <option value="ekk">Izdevumu veidi: EKK4 (16) → EKK7 (205) → Ministrijas → Iestādes → Progr. → Projekti</option>
+          <option value="org">Pilnais koks (8 līm.: Ministrijas → EKK7)</option>
+          <option value="cofog">COFOG funkcijas (8 līm.: 10 → 97 → EKK7)</option>
+          <option value="ekk">Izdevumu veidi (7 līm.: EKK4 → EKK7 → Proj.)</option>
         </select>
       </div>
 
@@ -130,7 +130,7 @@
 
       <!-- Floating Hint Banner -->
       <div id="canvasHint" class="canvas-hint">
-        <span>🖱️ <strong>Ritināt</strong> = piezūmēt (līdz 60×) · <strong>Vilkt</strong> = pārvietoties uz visām 8 kolonnām · <strong>Klikšķis</strong> = inspektors · <strong>Dubultklikšķis</strong> = izolēt zaru</span>
+        <span>🖱️ <strong>Ritināt</strong> = piezūmēt (līdz 100× — atklāj pilnu tekstu un amatpersonas) · <strong>Vilkt</strong> = pārvietoties · <strong>Dubultklikšķis</strong> = izolēt zaru</span>
         <button id="closeHint" aria-label="Aizvērt padomu">×</button>
       </div>
 
@@ -206,6 +206,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

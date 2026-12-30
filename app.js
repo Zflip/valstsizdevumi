@@ -391,14 +391,14 @@
     }
     finalize(rootNode);
 
-    // Pass 3: Bottom-up zero-crossing Tree-Sankey layout
+    // Pass 3: Bottom-up zero-crossing Tree-Sankey layout — generous horizontal spread for crisp readability
     const colCount = pipe.length;
-    const colGap = 520;
-    const nodeW = 20;
-    const marginLeft = 40;
+    const colGap = 880;
+    const nodeW = 24;
+    const marginLeft = 48;
     const marginTop = 52;
-    const marginRight = 460;
-    const marginBottom = 60;
+    const marginRight = 1040;
+    const marginBottom = 64;
 
     // Adaptive leaf spacing so BOTH 17,500-leaf full view AND 40-leaf isolated view feel crisp!
     let minLeafH, leafGap, propBaseH;
@@ -522,6 +522,67 @@
       idx++;
     }
     return best;
+  }
+
+  function getNodeFullPersonDetails(n) {
+    if (n.kind === 'root') {
+      return [
+        'Andris Kulbergs — Ministru prezidents (44. MK, 12.2026.) · Finanšu ministrs: Kārlis Purgailis',
+        '2025. g. valdība: Evika Siliņa (MP) · Arvils Ašeradens (FM) · Valsts kase: Kaspars Āboliņš',
+      ];
+    }
+    if (n.kind === 'min') {
+      const m = getMinOfficial(n.minCode || n.code);
+      const lines = [`${m.head2026} — ${m.role2026}`];
+      const extra = [];
+      if (m.admin2026 && m.admin2026 !== m.head2026) extra.push(`Valsts sekr./adm.: ${m.admin2026}`);
+      if (m.head2025 && m.head2025 !== m.head2026) extra.push(`2025: ${m.head2025}`);
+      if (extra.length) lines.push(extra.join(' · '));
+      return lines;
+    }
+    if (n.instCode && n.minCode) {
+      const io = getInstOfficial(n.instCode, n.minCode);
+      const lines = [`${io.primaryName} — ${io.primaryRole}`];
+      if (io.verifiedDirect) lines.push(`Resors: ${io.minHead} (${io.minAdmin})`);
+      return lines;
+    }
+    if (n.minCode) {
+      const m = getMinOfficial(n.minCode);
+      return [`${m.head2026} — ${m.role2026}`];
+    }
+    return [];
+  }
+
+  function wrapCanvasText(context, text, maxW, maxLines) {
+    if (!text) return [];
+    if (context.measureText(text).width <= maxW) return [text];
+    const words = text.split(/\s+/);
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const test = cur ? cur + ' ' + word : word;
+      if (context.measureText(test).width <= maxW || !cur) {
+        cur = test;
+      } else {
+        lines.push(cur);
+        cur = word;
+        if (lines.length === maxLines - 1) {
+          // Pack remaining words onto the last line with ellipsis only if still wider than maxW
+          let rest = words.slice(i).join(' ');
+          if (context.measureText(rest).width > maxW) {
+            while (rest.length > 4 && context.measureText(rest + '…').width > maxW) {
+              rest = rest.slice(0, -1);
+            }
+            rest = rest.trimEnd() + '…';
+          }
+          lines.push(rest);
+          return lines;
+        }
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
   }
 
   // ---- 60 FPS HIDPI CANVAS RENDERER ----
@@ -659,14 +720,20 @@
 
     ctx.restore();
 
-    // 3. DRAW CRISP SCREEN-SPACE LABELS (zero blurry scaling, collision-free per column!)
+    // 3. DRAW CRISP SCREEN-SPACE LABELS (zero truncation when zoomed in, multi-line wrapping & full details!)
     ctx.save();
     ctx.textBaseline = 'middle';
     const rootVal = T.root.value;
+    const pillBg = isLight ? 'rgba(255,255,255,0.86)' : 'rgba(11,16,27,0.78)';
+    const pillStroke = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.22)';
 
     for (let c = 0; c < T.cols.length; c++) {
-      const screenX = (T.marginLeft + c * T.colGap + T.nodeW) * k + tx + 8;
-      const maxLabelW = (c === T.cols.length - 1) ? 430 : Math.max(80, (T.colGap - T.nodeW) * k - 18);
+      const screenX = (T.marginLeft + c * T.colGap + T.nodeW) * k + tx + 10;
+      // Scale available label width proportionally with zoom on ALL columns (including the last EKK7 column!)
+      const gapScreenW = (T.colGap - T.nodeW) * k - 24;
+      const maxLabelW = (c === T.cols.length - 1)
+        ? Math.max(460, Math.min(1400, 960 * Math.max(0.55, k)))
+        : Math.max(120, Math.min(1300, gapScreenW));
       if (screenX > cssW + 20 || screenX + maxLabelW < -20) continue;
 
       const arr = T.cols[c];
@@ -683,57 +750,139 @@
         const midY = (sy0 + sy1) * 0.5;
         // Keep label pinned inside viewport for super-tall parents (like Ministry or Root)!
         const pinnedY = (sh > cssH * 0.65)
-          ? Math.max(sy0 + 26, Math.min(sy1 - 26, cssH * 0.42))
+          ? Math.max(sy0 + 44, Math.min(sy1 - 44, cssH * 0.42))
           : midY;
 
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
 
         // Collision guard & LOD thresholds
-        if (sh < 10 && !isSel) continue;
+        if (sh < 9.5 && !isSel) continue;
         if (pinnedY - 7 < lastDrawnBottom && !isSel) continue;
 
         ctx.globalAlpha = isHi ? 1 : 0.2;
-        const maxChars = Math.max(14, Math.floor(maxLabelW / 6.7));
-        const person = state.showNames ? getNodePersonLine(n) : '';
-        const showP = !!person && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
+        const displayName = (sh >= 48 && n.fullName) ? n.fullName : n.name;
+        const personShort = state.showNames ? getNodePersonLine(n) : '';
+        const showP = !!personShort && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
 
-        if (sh >= 42 || (isSel && sh >= 30)) {
-          ctx.font = '700 12.5px Inter, sans-serif';
+        if (sh >= 88 || (isSel && sh >= 64)) {
+          // ULTRA-DETAIL ZOOMED CARD: full untruncated wrapped title + exact euro + parent % + code + full official name & role
+          ctx.font = '700 13px Inter, sans-serif';
+          const titleLines = wrapCanvasText(ctx, displayName, maxLabelW - 14, 3);
+          const personLines = (state.showNames && showP) ? getNodeFullPersonDetails(n) : [];
+          const wrappedPerson = [];
+          ctx.font = '500 11px Inter, sans-serif';
+          for (const pl of personLines) {
+            const wl = wrapCanvasText(ctx, '👤 ' + pl, maxLabelW - 14, 2);
+            for (const w of wl) wrappedPerson.push(w);
+          }
+
+          const metaParts = [
+            `${fmtEur(n.value)}`,
+            `${fmtPct(n.value, rootVal)} no skata`,
+            n.parent ? `${fmtPct(n.value, n.parent.value)} no vecāka` : null,
+            n.code ? `Kods: ${n.code}` : null,
+            n.children.length ? `${n.children.length} apakšzari` : 'Gala pozīcija (0,01 €)',
+          ].filter(Boolean).join(' · ');
+
+          const lineHTitle = 16.5;
+          const lineHSub = 15;
+          const totalH = titleLines.length * lineHTitle + 18 + wrappedPerson.length * lineHSub + 12;
+          const boxTop = pinnedY - totalH / 2;
+
+          // Compute crisp backdrop width to fit actual rendered text
+          let maxLineW = 0;
+          ctx.font = '700 13px Inter, sans-serif';
+          for (const tl of titleLines) maxLineW = Math.max(maxLineW, ctx.measureText(tl).width);
+          ctx.font = '600 11.5px "JetBrains Mono", monospace';
+          const metaLines = wrapCanvasText(ctx, metaParts, maxLabelW - 14, 2);
+          for (const ml of metaLines) maxLineW = Math.max(maxLineW, ctx.measureText(ml).width);
+          ctx.font = '500 11px Inter, sans-serif';
+          for (const pl of wrappedPerson) maxLineW = Math.max(maxLineW, ctx.measureText(pl).width);
+
+          const adjTotalH = titleLines.length * lineHTitle + metaLines.length * 15.5 + wrappedPerson.length * lineHSub + 14;
+          const adjTop = Math.max(sy0 + 2, Math.min(sy1 - adjTotalH - 2, pinnedY - adjTotalH / 2));
+
+          // Soft pill backdrop so full info is 100% readable even over dense ribbons
+          ctx.fillStyle = pillBg;
+          ctx.strokeStyle = isSel ? '#38bdf8' : pillStroke;
+          ctx.lineWidth = isSel ? 1.4 : 1;
+          const bw = Math.min(maxLabelW, maxLineW + 16);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(screenX - 5, adjTop, bw, adjTotalH, 6);
+          else ctx.rect(screenX - 5, adjTop, bw, adjTotalH);
+          ctx.fill();
+          ctx.stroke();
+
+          let cy = adjTop + 14;
+          ctx.font = '700 13px Inter, sans-serif';
           ctx.fillStyle = textMain;
-          ctx.fillText(trunc(n.name, maxChars), screenX, pinnedY - 13);
+          for (const tl of titleLines) {
+            ctx.fillText(tl, screenX + 3, cy);
+            cy += lineHTitle;
+          }
+          ctx.font = '600 11.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = textAccent;
+          for (const ml of metaLines) {
+            ctx.fillText(ml, screenX + 3, cy);
+            cy += 15.5;
+          }
+          ctx.font = '500 11px Inter, sans-serif';
+          ctx.fillStyle = textDim;
+          for (const pl of wrappedPerson) {
+            ctx.fillText(pl, screenX + 3, cy);
+            cy += lineHSub;
+          }
+          lastDrawnBottom = adjTop + adjTotalH + 4;
+        } else if (sh >= 46 || (isSel && sh >= 32)) {
+          ctx.font = '700 12.5px Inter, sans-serif';
+          const titleLines = wrapCanvasText(ctx, displayName, maxLabelW, sh >= 62 ? 2 : 1);
+          const totalBlockH = titleLines.length * 15 + 15 + (showP ? 14 : 0);
+          let cy = pinnedY - totalBlockH / 2 + 7;
 
+          ctx.fillStyle = textMain;
+          for (const tl of titleLines) {
+            ctx.fillText(tl, screenX, cy);
+            cy += 15;
+          }
           ctx.font = '600 11px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
-          ctx.fillText(`${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})`, screenX, pinnedY + 2);
+          const valLine = `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})${n.parent ? ' · ' + fmtPct(n.value, n.parent.value) + ' no vecāka' : ''}`;
+          ctx.fillText(wrapCanvasText(ctx, valLine, maxLabelW, 1)[0], screenX, cy);
+          cy += 14.5;
 
           if (showP) {
             ctx.font = '500 10.5px Inter, sans-serif';
             ctx.fillStyle = textDim;
-            ctx.fillText('👤 ' + trunc(person, maxChars + 4), screenX, pinnedY + 16);
+            ctx.fillText(wrapCanvasText(ctx, '👤 ' + personShort, maxLabelW, 1)[0], screenX, cy);
+            cy += 13;
           }
-          lastDrawnBottom = pinnedY + 24;
+          lastDrawnBottom = cy;
         } else if (sh >= 22) {
           ctx.font = '700 11.5px Inter, sans-serif';
           ctx.fillStyle = textMain;
-          ctx.fillText(trunc(n.name, maxChars), screenX, pinnedY - 5);
+          ctx.fillText(wrapCanvasText(ctx, displayName, maxLabelW, 1)[0], screenX, pinnedY - 5.5);
 
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
-          const line2 = showP ? `${fmtEur(n.value)} · 👤 ${trunc(person, Math.max(12, maxChars - 18))}` : `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})`;
-          ctx.fillText(line2, screenX, pinnedY + 8);
+          const line2 = showP ? `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)}) · 👤 ${personShort}` : `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})`;
+          ctx.fillText(wrapCanvasText(ctx, line2, maxLabelW, 1)[0], screenX, pinnedY + 8);
           lastDrawnBottom = pinnedY + 15;
         } else {
           ctx.font = '600 10.5px Inter, sans-serif';
+          const valStr = ' · ' + fmtEur(n.value);
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          const valW = ctx.measureText(valStr).width;
+          ctx.font = '600 10.5px Inter, sans-serif';
+          const titleW = Math.max(60, maxLabelW - valW - 6);
+          const tStr = wrapCanvasText(ctx, displayName, titleW, 1)[0];
           ctx.fillStyle = textMain;
-          const tStr = trunc(n.name, Math.max(10, maxChars - 18));
-          const valStr = fmtEur(n.value);
           ctx.fillText(tStr, screenX, pinnedY);
           const tw = ctx.measureText(tStr).width;
-          if (tw + 85 < maxLabelW) {
+          if (tw + valW < maxLabelW + 10) {
             ctx.font = '600 10px "JetBrains Mono", monospace';
             ctx.fillStyle = textAccent;
-            ctx.fillText(' · ' + valStr, screenX + tw, pinnedY);
+            ctx.fillText(valStr, screenX + tw, pinnedY);
           }
           lastDrawnBottom = pinnedY + 12;
         }
@@ -752,11 +901,15 @@
     const host = document.getElementById('stickyCols');
     const { x: tx, k } = state.cam;
     let html = '';
+    let lastRight = -999;
     for (let c = 0; c < T.colDefs.length; c++) {
       const cd = T.colDefs[c];
-      const sx = cd.x * k + tx;
-      if (sx < -160 || sx > cssW + 20) continue;
-      html += `<div class="sticky-col-label" style="left:${Math.max(8, sx).toFixed(0)}px">${escHtml(cd.label)} (${cd.count})</div>`;
+      const sx = Math.max(8, cd.x * k + tx);
+      if (cd.x * k + tx < -200 || sx > cssW + 20) continue;
+      if (sx < lastRight + 10) continue; // prevent header pile-up at ultra-wide zoom out
+      const text = `${cd.label} (${cd.count})`;
+      html += `<div class="sticky-col-label" style="left:${sx.toFixed(0)}px">${escHtml(text)}</div>`;
+      lastRight = sx + text.length * 7.2 + 22;
     }
     host.innerHTML = html;
   }
@@ -847,11 +1000,11 @@
     // Frame first 3 columns comfortably at readable scale, OR fit whole tree if compact
     const fitAllK = Math.min((w - 40) / T.width, (h - 70) / T.height, 1.0);
     let target;
-    if (fitAllK >= 0.32) {
+    if (fitAllK >= 0.30) {
       target = { k: fitAllK, x: Math.max(18, (w - T.width * fitAllK) / 2), y: 40 };
     } else {
-      // Show 3 columns wide so user immediately sees Ministries -> Institutions -> Programs -> ... continuing rightward!
-      const k = Math.max(0.45, Math.min(0.75, (w - 60) / (T.colGap * 2.9)));
+      // Frame ~2.4 wide horizontal columns comfortably so ribbons sweep airily and titles read cleanly
+      const k = Math.max(0.42, Math.min(0.68, (w - 60) / (T.colGap * 2.35)));
       target = { k, x: 16, y: 42 };
     }
     if (animate) animateCam(target);
@@ -875,13 +1028,13 @@
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
-    // Choose a zoom where the node's bar is comfortably ~120px-260px tall (clamped 0.45..45)
-    const desiredK = Math.max(0.45, Math.min(45, 160 / Math.max(3, node.h)));
-    const focusX = node.x0 + 180;
+    // Choose a zoom where the node's bar is comfortably ~140px-260px tall (clamped 0.45..80) so full details render cleanly!
+    const desiredK = Math.max(0.45, Math.min(80, 150 / Math.max(2.6, node.h)));
+    const focusX = node.x0 + 260;
     const focusY = (node.y0 + node.y1) * 0.5;
     animateCam({
       k: desiredK,
-      x: w * 0.36 - focusX * desiredK,
+      x: w * 0.34 - focusX * desiredK,
       y: h * 0.48 - focusY * desiredK,
     }, 450);
   }
@@ -977,7 +1130,7 @@
       }
 
       const factor = Math.exp(-e.deltaY * 0.0018);
-      const newK = Math.max(0.008, Math.min(60, state.cam.k * factor));
+      const newK = Math.max(0.006, Math.min(100, state.cam.k * factor));
       const ratio = newK / state.cam.k;
       state.cam.x = mx - (mx - state.cam.x) * ratio;
       state.cam.y = my - (my - state.cam.y) * ratio;
@@ -1634,14 +1787,14 @@
     document.getElementById('zoomIn').onclick = () => {
       const wrap = document.getElementById('stageWrap');
       const cx = wrap.clientWidth * 0.5, cy = wrap.clientHeight * 0.5;
-      const newK = Math.min(60, state.cam.k * 1.6);
+      const newK = Math.min(100, state.cam.k * 1.6);
       const r = newK / state.cam.k;
       animateCam({ k: newK, x: cx - (cx - state.cam.x) * r, y: cy - (cy - state.cam.y) * r }, 240);
     };
     document.getElementById('zoomOut').onclick = () => {
       const wrap = document.getElementById('stageWrap');
       const cx = wrap.clientWidth * 0.5, cy = wrap.clientHeight * 0.5;
-      const newK = Math.max(0.008, state.cam.k / 1.6);
+      const newK = Math.max(0.006, state.cam.k / 1.6);
       const r = newK / state.cam.k;
       animateCam({ k: newK, x: cx - (cx - state.cam.x) * r, y: cy - (cy - state.cam.y) * r }, 240);
     };

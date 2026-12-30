@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="lv" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValstsIzdevumi — Latvijas valsts budžeta interaktīvā Sankija diagramma līdz centam</title>
+  <meta name="description" content="Interaktīva, pietuvināma Latvijas Republikas valsts budžeta izdevumu Sankija diagramma līdz pēdējam centam pa ministrijām, iestādēm, programmām, EKK kodiem un atbildīgajām amatpersonām. Dati: Valsts kase un Finanšu ministrija (data.gov.lv)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23991b1b'/%3E%3Crect y='24' width='64' height='16' fill='%23ffffff'/%3E%3Cpath d='M10 14h10v36H10zm18 8h10v28H28zm18-12h10v40H46z' fill='%230b101b' opacity='0.28'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="lv-flag" aria-hidden="true"><span></span></div>
+      <div class="brand-text">
+        <h1>ValstsIzdevumi<span class="brand-dot">.lv</span></h1>
+        <p class="brand-sub">Latvijas valsts budžeta izdevumi līdz pēdējam centam</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <!-- Year selector -->
+      <div class="control-group" title="Izvēlies budžeta periodu">
+        <label class="ctrl-label">Periods</label>
+        <div class="segmented" id="yearToggle">
+          <button class="seg-btn active" data-year="2025">2025 <small>pilns gads</small></button>
+          <button class="seg-btn" data-year="2026">2026 <small>Jan–Nov</small></button>
+        </div>
+      </div>
+
+      <!-- View perspective -->
+      <div class="control-group" title="Sankija diagrammas griezums">
+        <label class="ctrl-label" for="viewMode">Griezums</label>
+        <select id="viewMode" class="ctrl-select">
+          <option value="ministries">Ministrijas → Iestādes → Programmas</option>
+          <option value="ekk">Ministrijas → Izdevumu veidi (EKK)</option>
+          <option value="cofog">Valsts funkcijas (COFOG) → Ministrijas</option>
+          <option value="full">Pilnais izvērsums (Visas 30 ministrijas + 169 iestādes)</option>
+        </select>
+      </div>
+
+      <!-- Consolidation mode -->
+      <div class="control-group" title="NETO izslēdz starpresoru transfertus (bez dubultās uzskaites)">
+        <label class="ctrl-label">Uzskaite</label>
+        <div class="segmented" id="consToggle">
+          <button class="seg-btn active" data-cons="neto">NETO</button>
+          <button class="seg-btn" data-cons="bruto">BRUTO</button>
+        </div>
+      </div>
+
+      <!-- Budget type filter -->
+      <div class="control-group">
+        <label class="ctrl-label" for="btypeFilter">Budžets</label>
+        <select id="btypeFilter" class="ctrl-select">
+          <option value="ALL">Visi budžeti</option>
+          <option value="P">Pamatbudžets</option>
+          <option value="S">Speciālais budžets</option>
+          <option value="Z">Ziedojumi un dāvinājumi</option>
+        </select>
+      </div>
+
+      <!-- Global search -->
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="globalSearch" type="search" placeholder="Meklēt amatpersonu, ministriju, iestādi, programmu vai EKK..." autocomplete="off" />
+        <div id="searchResults" class="search-dropdown hidden"></div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnOfficials" class="btn-ghost" title="Visu ministriju un iestāžu atbildīgās amatpersonas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Amatpersonas</span>
+      </button>
+      <button id="btnSources" class="btn-ghost" title="Visi Latvijas valsts izdevumu publiskie datu avoti un metodoloģija">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        <span>Datu avoti</span>
+      </button>
+      <button id="btnTheme" class="btn-icon" title="Pārslēgt gaišo / tumšo tēmu" aria-label="Pārslēgt tēmu">
+        <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- KPI & BREADCRUMB STRIP -->
+  <section class="subbar">
+    <nav id="breadcrumbs" class="breadcrumbs" aria-label="Navigācijas ceļš">
+      <button class="crumb active" data-depth="0">🇱🇻 Visi valsts izdevumi</button>
+    </nav>
+
+    <div class="kpi-strip">
+      <div class="kpi-pill">
+        <span class="kpi-label">Kopā skatā (līdz centam)</span>
+        <strong id="kpiTotal" class="kpi-val mono">—</strong>
+      </div>
+      <div class="kpi-pill">
+        <span class="kpi-label">Resori / Iestādes</span>
+        <strong id="kpiCounts" class="kpi-val mono">—</strong>
+      </div>
+      <div class="kpi-pill">
+        <span class="kpi-label">2026. g. likuma plāns (FM)</span>
+        <strong id="kpiPlan" class="kpi-val mono">17 960 287 825,00 €</strong>
+      </div>
+      <div class="kpi-pill highlight-pill">
+        <span class="kpi-label">Valdība (uz 12.2026.)</span>
+        <strong id="kpiCabinet" class="kpi-val">Andra Kulberga 2. MK</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE: SANKEY STAGE + INSPECTOR DRAWER -->
+  <main class="workspace">
+    <div id="stageWrap" class="stage-wrap">
+      <!-- Loading Overlay -->
+      <div id="loader" class="loader">
+        <div class="spinner"></div>
+        <p>Ielādē Valsts kases budžeta izpildes datus līdz centam...</p>
+      </div>
+
+      <!-- Interactive SVG Canvas -->
+      <svg id="sankeySvg" class="sankey-svg" role="img" aria-label="Latvijas valsts budžeta izdevumu Sankija diagramma">
+        <defs id="sankeyDefs"></defs>
+        <g id="viewport"></g>
+      </svg>
+
+      <!-- Floating Hint Banner -->
+      <div id="canvasHint" class="canvas-hint">
+        <span>🖱️ <strong>Ritināt</strong> = piezūmēt · <strong>Vilkt</strong> = pārvietoties · <strong>Klikšķis</strong> = detaļas un amatpersona · <strong>Dubultklikšķis</strong> = iedziļināties līdz EKK centiem</span>
+        <button id="closeHint" aria-label="Aizvērt padomu">×</button>
+      </div>
+
+      <!-- Zoom HUD (Bottom Right of Canvas) -->
+      <div class="zoom-hud">
+        <button id="zoomIn" class="hud-btn" title="Piezūmēt (+)">+</button>
+        <span id="zoomLevel" class="zoom-readout mono">100%</span>
+        <button id="zoomOut" class="hud-btn" title="Attālināt (−)">−</button>
+        <div class="hud-sep"></div>
+        <button id="zoomFit" class="hud-btn hud-text" title="Pielāgot visu diagrammu ekrānam">Pielāgot</button>
+        <button id="zoomReset" class="hud-btn hud-text" title="Atgriezties sākuma skatā (1:1)">1:1</button>
+        <div class="hud-sep"></div>
+        <button id="toggleNames" class="hud-btn hud-text active" title="Rādīt/slēpt atbildīgo amatpersonu vārdus uz diagrammas">👤 Vārdi</button>
+        <button id="btnExportCsv" class="hud-btn hud-text" title="Lejupielādēt pašreizējā skata datus CSV formātā">⬇ CSV</button>
+      </div>
+
+      <!-- Live Minimap (Bottom Left of Canvas) -->
+      <div id="minimapWrap" class="minimap-wrap" title="Pārskata karte — klikšķini vai velc, lai pārvietotos">
+        <div class="minimap-head">
+          <span>Karte</span>
+          <span id="minimapNodes" class="mono"></span>
+        </div>
+        <svg id="minimapSvg" class="minimap-svg" viewBox="0 0 220 140"></svg>
+      </div>
+
+      <!-- Hover Tooltip -->
+      <div id="tooltip" class="tooltip hidden"></div>
+    </div>
+
+    <!-- RIGHT INSPECTOR DRAWER -->
+    <aside id="inspector" class="inspector">
+      <div class="inspector-head">
+        <div class="insp-badge-row">
+          <span id="inspKind" class="kind-badge">Pārskats</span>
+          <span id="inspCode" class="code-badge mono"></span>
+        </div>
+        <h2 id="inspTitle">Latvijas valsts izdevumi</h2>
+        <button id="inspClose" class="btn-icon small" title="Paslēpt inspektoru">✕</button>
+      </div>
+
+      <div id="inspBody" class="inspector-body">
+        <!-- Dynamically populated -->
+      </div>
+    </aside>
+
+    <button id="inspReopen" class="reopen-btn hidden" title="Atvērt detaļu paneli">◀ Detaļas</button>
+  </main>
+
+  <!-- MODAL: ALL PUBLIC DATA SOURCES & METHODOLOGY -->
+  <div id="sourcesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sourcesModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="sourcesModalTitle">Visi publiskie Latvijas valsts izdevumu datu avoti un metodoloģija</h2>
+          <p class="modal-sub">Padziļināts visu Latvijas Republikas publisko budžeta, izpildes, iepirkumu un ES fondu avotu apkopojums (verificēts uz 2026. gada decembri)</p>
+        </div>
+        <button class="modal-close" data-close="sourcesModal">✕</button>
+      </div>
+      <div class="modal-body" id="sourcesModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ALL RESPONSIBLE OFFICIALS DIRECTORY -->
+  <div id="officialsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="officialsModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="officialsModalTitle">Atbildīgo amatpersonu reģistrs (ministri, valsts sekretāri, iestāžu vadītāji)</h2>
+          <p class="modal-sub">Visu 30 valsts budžeta resoru un lielāko valsts iestāžu atbildīgās personas ar kopējo pārvaldīto budžetu līdz centam</p>
+        </div>
+        <button class="modal-close" data-close="officialsModal">✕</button>
+      </div>
+      <div class="modal-body" id="officialsModalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

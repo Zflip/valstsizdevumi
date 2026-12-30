@@ -626,9 +626,10 @@
     if (!T) return { w, h, fitKx: 0.14, fitKy: 0.06, fitX: 20, fitY: 38, spanW: 6500 };
     // Span from first column bar to last column bar + compact room for rightmost labels
     const lastBarRight = T.marginLeft + (T.cols.length - 1) * T.colGap + T.nodeW;
-    const rightLabelPadPx = Math.min(200, Math.max(120, w * 0.16));
-    const fitKx = Math.max(0.06, Math.min(0.95, (w - 44 - rightLabelPadPx) / Math.max(1, lastBarRight - T.marginLeft)));
-    const topPad = 42;
+    const isNarrow = w <= 560;
+    const rightLabelPadPx = isNarrow ? 16 : Math.min(200, Math.max(120, w * 0.16));
+    const fitKx = Math.max(0.04, Math.min(0.95, (w - (isNarrow ? 24 : 44) - rightLabelPadPx) / Math.max(1, lastBarRight - T.marginLeft)));
+    const topPad = isNarrow ? 64 : 42;
     const bottomPad = 62; // clear zoom HUD at bottom
     const fitKy = Math.max(0.02, (h - topPad - bottomPad) / Math.max(1, T.height));
     const visualW = (lastBarRight - T.marginLeft) * fitKx + rightLabelPadPx;

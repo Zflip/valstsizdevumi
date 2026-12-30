@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="lv" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PašvaldībuIzdevumi — Rīga, Ādažu novads un Ogres novads | 8 līmeņu Sankija diagramma</title>
+  <meta name="description" content="Maksimāli detalizēta interaktīva Sankija diagramma Rīgas, Ādažu novada un Ogres novada pašvaldību izdevumiem līdz 0,01 €: iestādes, departamenti, 51 COFOG apakšfunkcija, 146 EKK 7. līmeņa pozīcijas, atbildīgās amatpersonas un taupības spektrs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=13" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M12 46V26l20-12 20 12v20H12z' fill='%23ffffff' opacity='0.92'/%3E%3Crect x='26' y='32' width='12' height='14' fill='%230284c7'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- COLLAPSIBLE TOP CHROME -->
+  <div id="chromeTop" class="chrome-top">
+    <!-- TOP HEADER (ROW 1: BRAND + PAGE SWITCH + SEARCH + ACTIONS) -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="lv-flag" aria-hidden="true"><span></span></div>
+        <div class="brand-text">
+          <h1>PašvaldībuIzdevumi<span class="brand-dot">.lv</span></h1>
+          <p class="brand-sub">Rīga · Ogres novads · Ādažu novads — pilnais sadalījums līdz 0,01 €</p>
+        </div>
+      </div>
+
+      <nav class="page-switch" aria-label="Sadaļas izvēle">
+        <a href="../" class="page-tab">🇱🇻 Valsts</a>
+        <a href="./" class="page-tab active" aria-current="page">🏘️ Pašvaldības</a>
+      </nav>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="globalSearch" type="search" placeholder="Meklēt amatpersonu, Rīgu, Ādažus, Ogri, iestādi, bērnudārzus, ielas vai EKK..." autocomplete="off" />
+        <div id="searchResults" class="search-dropdown hidden"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnOfficials" class="btn-ghost" title="Rīgas, Ādažu un Ogres domes vadītāji, izpilddirektori, departamentu un aģentūru vadītāji">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Amatpersonas</span>
+        </button>
+        <button id="btnSources" class="btn-ghost" title="Visi pašvaldību budžeta publiskie datu avoti un metodoloģija">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+          <span>Datu avoti</span>
+        </button>
+        <button id="btnTheme" class="btn-icon" title="Pārslēgt gaišo / tumšo tēmu" aria-label="Pārslēgt tēmu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- FILTER & MUNICIPALITY TOOLBAR (ROW 2) -->
+    <section class="subbar">
+      <div class="topbar-controls">
+        <div class="control-group" title="Izvēlies pašvaldību vai apskati visas trīs kopā">
+          <label class="ctrl-label">Pašvaldība</label>
+          <div class="segmented" id="munToggle">
+            <button class="seg-btn active" data-mun="ALL">Visas 3</button>
+            <button class="seg-btn" data-mun="Rīga">Rīga</button>
+            <button class="seg-btn" data-mun="Ogres novads">Ogre</button>
+            <button class="seg-btn" data-mun="Ādažu novads">Ādaži</button>
+          </div>
+        </div>
+
+        <div class="control-group" title="Izvēlies budžeta periodu (2025 = pilnais 8 līm. auditētais COFOG×EKK7 koks; 2026 = Jan–Nov izpilde + gada plāns)">
+          <label class="ctrl-label">Periods</label>
+          <div class="segmented" id="yearToggle">
+            <button class="seg-btn active" data-year="2025">2025 <small>12 mēn.</small></button>
+            <button class="seg-btn" data-year="2026">2026 <small>Jan–Nov</small></button>
+          </div>
+        </div>
+
+        <div class="control-group" title="Kādā secībā sadalīt pašvaldību izdevumus">
+          <label class="ctrl-label" for="viewMode">Hierarhija</label>
+          <select id="viewMode" class="ctrl-select">
+            <option value="org">Pilnais koks (Departamenti/Aģentūras → COFOG → EKK7)</option>
+            <option value="inst">Juridiskās iestādes (VK pārskats → COFOG → EKK7)</option>
+            <option value="ekk">Izdevumu veidi (EKK2 → EKK4 → EKK5 → EKK7 → COFOG)</option>
+          </select>
+        </div>
+
+        <div class="control-group" title="Cik līmeņus pa labi sadalīt Sankija diagrammu">
+          <label class="ctrl-label">Dziļums</label>
+          <div class="segmented" id="depthToggle">
+            <button class="seg-btn" data-depth="4">4</button>
+            <button class="seg-btn" data-depth="5">5</button>
+            <button class="seg-btn" data-depth="6">6</button>
+            <button class="seg-btn" data-depth="7">7</button>
+            <button class="seg-btn active" data-depth="8">8 <small>MAKS</small></button>
+          </div>
+        </div>
+
+        <div class="control-group" title="NETO izslēdz iekšējos transfertus starp domi un tās pašvaldības aģentūrām (bez dubultās uzskaites)">
+          <label class="ctrl-label">Uzskaite</label>
+          <div class="segmented" id="consToggle">
+            <button class="seg-btn active" data-cons="neto">NETO</button>
+            <button class="seg-btn" data-cons="bruto">BRUTO</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="ctrl-label" for="btypeFilter">Budžets</label>
+          <select id="btypeFilter" class="ctrl-select small-select">
+            <option value="ALL">Visi</option>
+            <option value="PB">Pamatbudžets</option>
+            <option value="ZD">Ziedojumi</option>
+          </select>
+        </div>
+
+        <div class="control-group" title="Ieslēgt pašvaldību taupības prioritāšu spektru: pēdējie zari pakāpeniski iekrāsojas no sarkana (griezt vispirms) caur oranžu un dzeltenu līdz zaļam (saglabāt)">
+          <button id="btnCutScenario" class="btn-scenario" aria-pressed="false">
+            <span class="sc-grad-bar" aria-hidden="true"></span>
+            <span>Taupības spektrs</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-pill">
+          <span class="kpi-label">Kopā skatā</span>
+          <strong id="kpiTotal" class="kpi-val mono">—</strong>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-label">Zari diagrammā</span>
+          <strong id="kpiCounts" class="kpi-val mono">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- BREADCRUMB & COLUMN TELEPORT BAR (ROW 3) -->
+    <div class="crumbbar">
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Navigācijas ceļš">
+        <button class="crumb active" data-depth="0">🏘️ Rīga, Ogre un Ādaži</button>
+      </nav>
+      <div id="colNav" class="col-nav" title="Klikšķini uz kolonnas, lai ātri pārvietotos pa labi/kreisi"></div>
+    </div>
+
+    <!-- CONTINUOUS GRADIENT SPENDING CUT SPECTRUM BAR -->
+    <div id="scenarioBar" class="scenario-bar hidden">
+      <div class="sc-summary">
+        <div class="sc-scale-wrap" title="Pakāpeniska krāsu skala tikai pēdējiem zariem: 0 = griezt vispirms, 100 = saglabāt">
+          <span class="sc-scale-lbl">Griezt</span>
+          <span class="sc-scale-grad"></span>
+          <span class="sc-scale-lbl">Saglabāt</span>
+        </div>
+        <button class="sc-chip sc-b0" data-tier="0" title="0–30 punkti: visvieglāk samazināmie / atliekamie pašvaldības tēriņi">
+          <i style="background:#dc2626"></i><strong>Griezt vispirms</strong> <span id="scB0Val" class="mono">—</span>
+        </button>
+        <button class="sc-chip sc-b1" data-tier="1" title="31–55 punkti: pārskatāmie un optimizējamie tēriņi">
+          <i style="background:#f97316"></i><strong>Samazināt</strong> <span id="scB1Val" class="mono">—</span>
+        </button>
+        <button class="sc-chip sc-b2" data-tier="2" title="56–78 punkti: svarīgas pašvaldības pamatfunkcijas">
+          <i style="background:#eab308"></i><strong>Optimizēt</strong> <span id="scB2Val" class="mono">—</span>
+        </button>
+        <button class="sc-chip sc-b3" data-tier="3" title="79–100 punkti: iedzīvotājiem kritiskie pamatpakalpojumi (skolas, bērnudārzi, sociālā palīdzība, drošība, parāda procenti)">
+          <i style="background:#16a34a"></i><strong>Saglabāt</strong> <span id="scB3Val" class="mono">—</span>
+        </button>
+        <button id="scClearFilter" class="sc-reset hidden" title="Rādīt visu spektru">Visi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE: 60 FPS HIDPI CANVAS STAGE + INSPECTOR DRAWER -->
+  <main class="workspace">
+    <div id="stageWrap" class="stage-wrap">
+      <!-- Top Bar Collapse / Fullscreen Arrow Handle -->
+      <button id="toggleChrome" class="chrome-toggle" title="Paslēpt augšējo joslu (pilnekrāna skats)" aria-label="Paslēpt vai parādīt augšējo joslu" aria-expanded="true">
+        <svg class="chrome-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        <span class="chrome-toggle-text">Pilnekrāns</span>
+      </button>
+
+      <!-- Loading Overlay -->
+      <div id="loader" class="loader">
+        <div class="spinner"></div>
+        <p id="loaderText">Ielādē Rīgas, Ādažu un Ogres pašvaldību Valsts kases budžeta datus līdz 0,01 €...</p>
+      </div>
+
+      <!-- Sticky Column Headers Over Canvas -->
+      <div id="stickyCols" class="sticky-cols" aria-hidden="true"></div>
+
+      <!-- 60 FPS Retina HiDPI Interactive Canvas -->
+      <canvas id="sankeyCanvas" class="sankey-canvas"></canvas>
+
+      <!-- Floating Hint Banner -->
+      <div id="canvasHint" class="canvas-hint">
+        <span>🖱️ <strong>Ritināt</strong> = piezūmēt (atklāj pilnu tekstu un atbildīgos) · <strong>Vilkt</strong> = pārvietoties · <strong>Dubultklikšķis</strong> = izolēt zaru</span>
+        <button id="closeHint" aria-label="Aizvērt padomu">×</button>
+      </div>
+
+      <!-- Zoom HUD (Bottom Right of Canvas) -->
+      <div class="zoom-hud">
+        <button id="zoomIn" class="hud-btn" title="Piezūmēt (+)">+</button>
+        <span id="zoomLevel" class="zoom-readout mono">100%</span>
+        <button id="zoomOut" class="hud-btn" title="Attālināt (−)">−</button>
+        <div class="hud-sep"></div>
+        <button id="zoomFit" class="hud-btn hud-text" title="Pielāgot visu diagrammu ekrānam">Viss koks</button>
+        <button id="zoomReadable" class="hud-btn hud-text" title="Lasāms sākuma skats">Lasāms</button>
+        <div class="hud-sep"></div>
+        <button id="toggleNames" class="hud-btn hud-text active" title="Rādīt/slēpt atbildīgo amatpersonu vārdus uz diagrammas">👤 Vārdi</button>
+        <button id="btnExportCsv" class="hud-btn hud-text" title="Lejupielādēt pašreizējā zara pilnos datus CSV formātā">⬇ CSV</button>
+      </div>
+
+      <!-- Live Interactive Minimap (Bottom Left of Canvas) -->
+      <div id="minimapWrap" class="minimap-wrap" title="Pārskata karte — klikšķini vai velc, lai pārvietotos pa visu koku">
+        <div class="minimap-head">
+          <span>Karte (velc, lai pārvietotos)</span>
+          <span id="minimapNodes" class="mono"></span>
+        </div>
+        <canvas id="minimapCanvas" class="minimap-canvas" width="240" height="145"></canvas>
+      </div>
+
+      <!-- Hover Tooltip -->
+      <div id="tooltip" class="tooltip hidden"></div>
+    </div>
+
+    <!-- RIGHT INSPECTOR DRAWER -->
+    <aside id="inspector" class="inspector">
+      <div class="inspector-head">
+        <div class="insp-badge-row">
+          <span id="inspKind" class="kind-badge">Pārskats</span>
+          <span id="inspCode" class="code-badge mono"></span>
+        </div>
+        <h2 id="inspTitle">Pašvaldību izdevumi</h2>
+        <button id="inspClose" class="btn-icon small" title="Paslēpt inspektoru">✕</button>
+      </div>
+      <div id="inspBody" class="inspector-body"></div>
+    </aside>
+
+    <button id="inspReopen" class="reopen-btn hidden" title="Atvērt detaļu paneli">◀ Detaļas</button>
+  </main>
+
+  <!-- MODAL: DATA SOURCES & METHODOLOGY -->
+  <div id="sourcesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sourcesModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="sourcesModalTitle">Pašvaldību izdevumu publiskie datu avoti un metodoloģija</h2>
+          <p class="modal-sub">Rīgas valstspilsētas, Ogres novada un Ādažu novada Valsts kases atvērtie budžeta izpildes dati (verificēts uz 2026. gada decembri)</p>
+        </div>
+        <button class="modal-close" data-close="sourcesModal">✕</button>
+      </div>
+      <div class="modal-body" id="sourcesModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESPONSIBLE OFFICIALS DIRECTORY -->
+  <div id="officialsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="officialsModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="officialsModalTitle">Pašvaldību atbildīgo amatpersonu reģistrs (Rīga, Ogre, Ādaži)</h2>
+          <p class="modal-sub">Domes priekšsēdētāji, vicemēri, izpilddirektori, departamentu, pārvalžu un pašvaldības aģentūru vadītāji uz 2026. gada decembri</p>
+        </div>
+        <button class="modal-close" data-close="officialsModal">✕</button>
+      </div>
+      <div class="modal-body" id="officialsModalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=13"></script>
+</body>
+</html>

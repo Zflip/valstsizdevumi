@@ -113,6 +113,39 @@ body {
   line-height: 1.2;
 }
 
+.page-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.page-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.page-tab:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.page-tab.active {
+  background: var(--accent-strong);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+}
+
 .topbar-controls {
   display: flex;
   align-items: center;
@@ -675,7 +708,7 @@ body {
 
 .canvas-hint {
   position: absolute;
-  top: 34px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--bg-elev);
@@ -782,14 +815,14 @@ body {
 
 .sticky-cols {
   position: absolute;
-  top: 0;
+  top: 26px;
   left: 0;
   right: 0;
   height: 28px;
   pointer-events: none;
   z-index: 12;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--bg) 65%, transparent 100%);
+  background: linear-gradient(180deg, var(--bg) 55%, transparent 100%);
 }
 .sticky-col-label {
   position: absolute;
@@ -1263,6 +1296,8 @@ body {
   .brand-sub { display: none; }
   .brand-text h1 { font-size: 14.5px; }
   .lv-flag { width: 24px; height: 16px; }
+  .page-switch { padding: 2px; }
+  .page-tab { padding: 4px 7px; font-size: 11px; }
   .btn-ghost { padding: 5px 8px; font-size: 11px; }
   .btn-ghost span { display: none; }
   .btn-icon { width: 30px; height: 30px; }

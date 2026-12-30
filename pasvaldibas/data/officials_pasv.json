@@ -1,0 +1,97 @@
+{
+  "metadata": {
+    "asOf": "2026-12-30",
+    "note": "Pašvaldību vadītāji, vicemēri, izpilddirektori, departamentu un aģentūru vadītāji verificēti uz 2026. gada decembri (pēc 2025. gada jūnija pašvaldību vēlēšanām un 2026. gada izmaiņām) pēc riga.lv, adazunovads.lv, ogresnovads.lv un likumi.lv datiem."
+  },
+  "municipalities": {
+    "Rīga": {
+      "short": "Rīga",
+      "fullName": "Rīgas valstspilsētas pašvaldība",
+      "atvk": "0001000",
+      "color": "#0284c7",
+      "mayor2026": "Viesturs Kleinbergs",
+      "mayorRole": "Rīgas domes priekšsēdētājs (Progresīvie, kopš 27.06.2025.)",
+      "viceMayors": "Edvards Ratnieks, Vilnis Ķirsis, Māris Sprindžuks",
+      "exec2026": "Jānis Lange",
+      "execRole": "Rīgas pilsētas izpilddirektors",
+      "mayor2025Before": "Vilnis Ķirsis (līdz 06.2025.) / Viesturs Kleinbergs",
+      "url": "https://www.riga.lv",
+      "budgetLaw2026": "RD saistošie noteikumi Nr. RD-26-29-sn (21.01.2026.)",
+      "population": "~605 000 iedzīvotāju",
+      "departmentsByCofog": {
+        "01": { "dept": "Finanšu departaments un Centrālā administrācija", "head": "Uldis Rakstiņš / Jānis Lange", "role": "Finanšu departamenta direktors / Izpilddirektors" },
+        "02": { "dept": "Civilās aizsardzības un operatīvās informācijas pārvalde", "head": "Edvards Ratnieks / Jānis Lange", "role": "Vicemērs drošības jautājumos / Izpilddirektors" },
+        "03": { "dept": "Rīgas pašvaldības policija (RVPP)", "head": "Juris Lūkass", "role": "Rīgas pašvaldības policijas priekšnieks (pārrauga vicemērs Edvards Ratnieks)" },
+        "04": { "dept": "Ārtelpas un mobilitātes departaments / Rīgas satiksme", "head": "Kristaps Kauliņš / Džineta Innusa", "role": "Ārtelpas un mobilitātes dep. direktors / Rīgas satiksmes valdes priekšsēdētāja" },
+        "05": { "dept": "Mājokļu un vides departaments (Vides pārvalde)", "head": "Dace Ziediņa", "role": "Mājokļu un vides departamenta direktore (pārrauga vicemērs Edvards Ratnieks)" },
+        "06": { "dept": "Mājokļu un vides / Īpašuma / Pilsētas attīstības departaments", "head": "Dace Ziediņa / Vladimirs Ozoliņš / Ilze Purmale", "role": "Mājokļu un vides, Īpašuma un Pilsētas attīstības departamentu direktori" },
+        "07": { "dept": "Labklājības departaments (Veselības pārvalde)", "head": "Viesturs Kleinbergs / Labklājības departamenta vadība", "role": "Rīgas domes Labklājības departaments" },
+        "08": { "dept": "Izglītības, kultūras un sporta departaments (IKSD)", "head": "Karīna Caunīte-Orupe", "role": "IKSD direktore (kopš 11.2026.)" },
+        "09": { "dept": "Izglītības, kultūras un sporta departaments (IKSD)", "head": "Karīna Caunīte-Orupe", "role": "IKSD direktore — skolas, bērnudārzi, interešu izglītība" },
+        "10": { "dept": "Labklājības departaments un Rīgas Sociālais dienests", "head": "Viesturs Kleinbergs / Labklājības departamenta vadība", "role": "Sociālā palīdzība, pabalsti un aprūpe Rīgā" }
+      }
+    },
+    "Ogres novads": {
+      "short": "Ogres novads",
+      "fullName": "Ogres novada pašvaldība",
+      "atvk": "0074000",
+      "color": "#16a34a",
+      "mayor2026": "Andris Krauja",
+      "mayorRole": "Ogres novada domes priekšsēdētājs (kopš 02.2026.)",
+      "viceMayors": "Jānis Iklāvs, Gints Sīviņš",
+      "exec2026": "Pēteris Špakovskis",
+      "execRole": "Ogres novada pašvaldības izpilddirektors (vietniece Dana Bārbale)",
+      "mayor2025Before": "Egils Helmanis (līdz 02.2026.) / Andris Krauja",
+      "url": "https://www.ogresnovads.lv",
+      "budgetLaw2026": "Ogres novada domes SN Nr. 1/2026 un grozījumi Nr. 24/2026",
+      "population": "~58 000 iedzīvotāju",
+      "departmentsByCofog": {
+        "01": { "dept": "Centrālā administrācija un Finanšu nodaļa", "head": "Andris Krauja / Pēteris Špakovskis", "role": "Domes priekšsēdētājs / Izpilddirektors" },
+        "02": { "dept": "Civilā aizsardzība un drošība", "head": "Pēteris Špakovskis", "role": "Izpilddirektors" },
+        "03": { "dept": "Ogres novada pašvaldības policija", "head": "Aigars Garkalns", "role": "Pašvaldības policijas priekšnieks" },
+        "04": { "dept": "Infrastruktūras, ceļu un attīstības pārvalde", "head": "Pēteris Špakovskis / Jānis Iklāvs", "role": "Izpilddirektors / Domes priekšsēdētāja vietnieks" },
+        "05": { "dept": "Vides un komunālā saimniecība", "head": "Pēteris Špakovskis / Artūrs Robežnieks", "role": "Izpilddirektors / PA Ogres komunikācijas direktora p.i." },
+        "06": { "dept": "Teritoriju apsaimniekošana un pagastu pārvaldes", "head": "Pēteris Špakovskis / Dana Bārbale", "role": "Izpilddirektors un izpilddirektora vietniece" },
+        "07": { "dept": "Veselības veicināšana un pieejamība", "head": "Vita Kalniņa", "role": "Ogres novada Sociālā dienesta vadītāja" },
+        "08": { "dept": "Ogres novada Kultūras centrs un sporta pārvalde", "head": "Elīna Aupe / Elga Zēģele", "role": "Ogres novada Kultūras centra vadītāja / PA Zilie kalni direktora p.i." },
+        "09": { "dept": "Ogres novada Izglītības pārvalde", "head": "Igors Grigorjevs", "role": "Izglītības pārvaldes vadītājs" },
+        "10": { "dept": "Ogres novada Sociālais dienests", "head": "Vita Kalniņa", "role": "Sociālā dienesta vadītāja" }
+      }
+    },
+    "Ādažu novads": {
+      "short": "Ādažu novads",
+      "fullName": "Ādažu novada pašvaldība",
+      "atvk": "0080000",
+      "color": "#9333ea",
+      "mayor2026": "Gatis Miglāns",
+      "mayorRole": "Ādažu novada domes priekšsēdētājs (ZZS, kopš 28.05.2026.)",
+      "viceMayors": "Jānis Vaivads (funkcijas), Ģirts Dubkēvičs (attīstība)",
+      "exec2026": "Inga Reķe (p.i.)",
+      "execRole": "Izpilddirektora pienākumu izpildītāja (Guntis Porietis atstādināts 08.2026.)",
+      "mayor2025Before": "Karīna Miķelsone (līdz 01.2026.) / Gatis Miglāns",
+      "url": "https://www.adazunovads.lv",
+      "budgetLaw2026": "Ādažu novada domes SN Nr. 1/2026 (un grozījumi Nr. 7, 30, 37/2026)",
+      "population": "~23 000 iedzīvotāju",
+      "departmentsByCofog": {
+        "01": { "dept": "Centrālā pārvalde, Finanšu un Grāmatvedības nodaļa", "head": "Gatis Miglāns / Inga Reķe / Anita Snigireva", "role": "Domes priekšsēdētājs / Izpilddirektora p.i. / Grāmatvedības nodaļas vadītāja" },
+        "02": { "dept": "Civilā aizsardzība", "head": "Gatis Miglāns / Oskars Feldmanis", "role": "Domes priekšsēdētājs / Pašvaldības policijas priekšnieks" },
+        "03": { "dept": "Ādažu novada pašvaldības policija", "head": "Oskars Feldmanis", "role": "Pašvaldības policijas priekšnieks" },
+        "04": { "dept": "Attīstības, projektu un infrastruktūras nodaļa", "head": "Ģirts Dubkēvičs / Inga Reķe", "role": "Vicemērs un Attīstības komitejas priekšsēdētājs / Izpilddirektora p.i." },
+        "05": { "dept": "Vides aizsardzība un PA Carnikavas komunālserviss", "head": "Lauris Bernāns / Ģirts Dubkēvičs", "role": "PA Carnikavas komunālserviss direktors / Attīstības komitejas priekšs." },
+        "06": { "dept": "Teritoriju plānošana, īpašumi un komunālserviss", "head": "Lauris Bernāns / Jānis Vaivads", "role": "PA Carnikavas komunālserviss direktors / Vicemērs" },
+        "07": { "dept": "Veselības veicināšana un sociālā aprūpe", "head": "Sintija Vītola", "role": "Ādažu novada Sociālā dienesta vadītāja" },
+        "08": { "dept": "Kultūras, sporta un tūrisma iestādes", "head": "Zintis Varts / Edvīns Krūms", "role": "Izglītības, kultūras, sporta un sociālās komitejas priekšs. / Sporta nodaļa" },
+        "09": { "dept": "Izglītības un jaunatnes nodaļa", "head": "Vija Tomiņa / Zintis Varts", "role": "Izglītības un jaunatnes nodaļas vadītāja / Komitejas priekšsēdētājs" },
+        "10": { "dept": "Ādažu novada Sociālais dienests", "head": "Sintija Vītola", "role": "Sociālā dienesta vadītāja" }
+      }
+    }
+  },
+  "agencies": {
+    "Ādažu novada pašvaldības aģentūra \"Carnikavas komunālserviss\"": { "head": "Lauris Bernāns", "role": "PA \"Carnikavas komunālserviss\" direktors (vietnieki: Artis Brūvers, Elīna Klindžāne)" },
+    "Ogres novada pašvaldības aģentūra \"Ogres komunikācijas\"": { "head": "Artūrs Robežnieks", "role": "PA \"Ogres komunikācijas\" direktora pienākumu izpildītājs" },
+    "Ogres novada pašvaldības aģentūra \"Rosme\"": { "head": "Rita Grāvīte", "role": "PA \"Rosme\" direktora pienākumu izpildītāja (komunālā un ūdenssaimniecība)" },
+    "Ogres novada pašvaldības aģentūra \"Tūrisma, sporta un atpūtas kompleksa \"Zilie kalni\" attīstības aģentūra\"": { "head": "Elga Zēģele", "role": "PA \"Zilie kalni\" direktora p.i. (vietnieks Armands Pivors)" },
+    "Ogres novada pašvaldības iestāde Ogres novada Kultūras centrs": { "head": "Elīna Aupe", "role": "Ogres novada Kultūras centra vadītāja" },
+    "Vispārējā tipa pansionāts \"Madliena\"": { "head": "Inese Rudzgaile", "role": "Pansionāta \"Madliena\" direktore" }
+  }
+}

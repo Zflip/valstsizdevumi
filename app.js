@@ -1028,13 +1028,12 @@
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
-    // Choose a zoom where the node's bar is comfortably ~140px-260px tall (clamped 0.45..80) so full details render cleanly!
+    // Choose a zoom where the node's bar is comfortably ~150px tall so full untruncated card renders cleanly!
     const desiredK = Math.max(0.45, Math.min(80, 150 / Math.max(2.6, node.h)));
-    const focusX = node.x0 + 260;
     const focusY = (node.y0 + node.y1) * 0.5;
     animateCam({
       k: desiredK,
-      x: w * 0.34 - focusX * desiredK,
+      x: Math.min(110, w * 0.12) - node.x0 * desiredK,
       y: h * 0.48 - focusY * desiredK,
     }, 450);
   }

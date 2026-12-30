@@ -979,6 +979,10 @@
 
     // 4. UPDATE STICKY COLUMN HEADERS & MINIMAP & HUD
     updateStickyCols(cssW);
+    // Auto-hide minimap when the entire 8-column tree is already visible so lower-left ministries are 100% unobstructed!
+    const { fitKy: fKy } = getFitMetrics();
+    const mmWrap = document.getElementById('minimapWrap');
+    if (mmWrap) mmWrap.classList.toggle('auto-hidden', ky <= fKy * 1.15 && kx <= fitKx * 1.25);
     drawMinimapViewport();
     document.getElementById('zoomLevel').textContent = fmtZoomLabel(ky);
   }
@@ -1511,7 +1515,7 @@
     const colNav = document.getElementById('colNav');
     if (state.tree) {
       colNav.innerHTML = state.tree.colDefs.map((cd, idx) =>
-        `<button class="col-pill" data-col="${idx}">${escHtml(cd.label)}<span>(${cd.count})</span></button>`
+        `<button class="col-pill" data-col="${idx}" title="${escHtml(cd.label)} (${cd.count})">${escHtml(cd.short || cd.label)}<span>(${cd.count})</span></button>`
       ).join('');
       colNav.querySelectorAll('.col-pill').forEach(btn => {
         btn.onclick = () => panToColumn(+btn.dataset.col);

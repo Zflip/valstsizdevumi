@@ -10,6 +10,7 @@
   const state = {
     dict: null,
     officials: null,
+    revenues: null,
     leavesCache: { 2025: null, 2026: null },
     year: 2025,
     cons: 'neto',          // 'neto' | 'bruto'
@@ -176,7 +177,63 @@
     };
   }
 
+  function getRevenueOfficial(node) {
+    const l1 = node.revL1Code || '';
+    const l2 = node.revL2Code || '';
+    if (l1 === 'DEFICIT') {
+      return {
+        name: 'Kaspars Āboliņš · Kārlis Purgailis',
+        role: 'Valsts kases pārvaldnieks (valsts aizņēmumi un parāda vadība) · Finanšu ministrs',
+        detail: 'Valsts budžeta deficīta finansēšana (valsts parāda vērtspapīri, aizņēmumi un kases atlikumi)',
+      };
+    }
+    if (l1 === 'TAX') {
+      return {
+        name: 'Baiba Šmite-Roķe (VID) · Kārlis Purgailis (FM)',
+        role: 'Valsts ieņēmumu dienesta ģenerāldirektore · Finanšu ministrs',
+        detail: 'Nodokļu iekasēšana un administrēšana (VID / Finanšu ministrija)',
+      };
+    }
+    if (l1 === 'EU') {
+      if (l2 === '20380' || l2 === '20360') {
+        return {
+          name: 'Ģirts Krūmiņš (LAD)',
+          role: 'Lauku atbalsta dienesta direktors · Zemkopības ministrija',
+          detail: 'ES lauksaimniecības fondu (ELGF, ELFLA) administrēšana',
+        };
+      }
+      return {
+        name: 'Anita Krūmiņa (CFLA) · Baiba Bāne (FM)',
+        role: 'Centrālās finanšu un līgumu aģentūras direktore · FM valsts sekretāre',
+        detail: 'ES struktūrfondu (ERAF, ESF+, Kohēzijas fonds) un Atveseļošanas fonda (RRF) pārvaldība',
+      };
+    }
+    if (l1 === 'NONTAX') {
+      if (l2 === '08400' || l2 === '08600' || l2 === '22600') {
+        return { name: 'Kaspars Āboliņš (Valsts kase)', role: 'Valsts kases pārvaldnieks', detail: 'Valsts aizdevumu procenti un depozītu ieņēmumi' };
+      }
+      if (l2 === '22400') {
+        return { name: 'Inese Šmitiņa (VSAA)', role: 'Valsts sociālās apdrošināšanas aģentūras direktore', detail: 'Fondēto pensiju kapitāla pārskaitījumi un regresa prasības' };
+      }
+      if (l2 === '08300') {
+        return { name: 'Kārlis Purgailis (FM)', role: 'Finanšu ministrs · Valsts kapitālsabiedrību turētāji', detail: 'Dividendes no valsts kapitālsabiedrībām (Latvenergo, LVM u.c.)' };
+      }
+      return { name: 'Baiba Šmite-Roķe (VID) · Kārlis Purgailis (FM)', role: 'VID ģenerāldirektore · Finanšu ministrs', detail: 'Valsts nodevas, sodi, emisijas kvotas un nenodokļu ieņēmumi' };
+    }
+    return {
+      name: 'Kaspars Āboliņš (Valsts kase)',
+      role: 'Valsts kases pārvaldnieks · Valsts budžeta iestādes',
+      detail: 'Iestāžu maksas pakalpojumi, pašu ieņēmumi, transferti un ziedojumi',
+    };
+  }
+
   function getNodePersonLine(node) {
+    if (node.side === 'left') {
+      return getRevenueOfficial(node).name;
+    }
+    if (node.kind === 'surplus') {
+      return 'Kaspars Āboliņš (Valsts kase) · Speciālā budžeta uzkrājums';
+    }
     if (node.kind === 'root') {
       return state.year === 2025
         ? 'Andris Kulbergs (MP 2026) · 2025: Evika Siliņa'
@@ -594,15 +651,136 @@
 
     state.totalStateCents = totalState;
 
+    // Pass 1b: Build Left-Side Revenue Tree (when at full-state level: drillPath.length === 0)
+    const showRev = startOffset === 0 && !!state.revenues;
+    const revColCount = showRev ? 4 : 0; // L4 (col 0) -> L3 (col 1) -> L2 (col 2) -> L1 (col 3) -> Center (col 4)
+    const centerCol = revColCount;
+    let revTotal = 0;
+    let deficitCents = 0;
+    let surplusCents = 0;
+    let revNodesTotal = 0;
+    let revLeavesTotal = 0;
+    const revCols = [[], [], [], []]; // [0:L4 far-left, 1:L3, 2:L2, 3:L1 next to center]
+    const revRoot = { childrenMap: new Map(), children: [], value: 0 };
+
+    if (showRev) {
+      const R = state.revenues;
+      const rLeaves = state.year === 2025 ? R.leaves2025 : R.leaves2026;
+      const rValIdx = state.cons === 'neto' ? 5 : 6;
+      const btCodeToRevIdx = { P: 0, S: 1, Z: 2 };
+      const wantedBtIdx = btFilter === 'ALL' ? -1 : btCodeToRevIdx[btFilter];
+
+      function addRevPath(l1Code, l1Name, l1Color, l2Code, l2Name, l3Code, l3Name, l4Code, l4Name, val) {
+        if (val <= 0) return;
+        revRoot.value += val;
+        const specs = [
+          { col: 3, kind: 'rev_l1', key: 'rl1:' + l1Code, code: l1Code, name: l1Name, color: l1Color },
+          { col: 2, kind: 'rev_l2', key: 'rl2:' + l1Code + ':' + l2Code, code: l2Code, name: l2Name, color: l1Color },
+          { col: 1, kind: 'rev_l3', key: 'rl3:' + l2Code + ':' + l3Code, code: l3Code, name: l3Code + ' ' + l3Name, color: l1Color },
+          { col: 0, kind: 'rev_l4', key: 'rl4:' + l3Code + ':' + l4Name, code: l4Code, name: l4Name, color: l1Color },
+        ];
+        let cur = revRoot;
+        for (let s = 0; s < specs.length; s++) {
+          const sp = specs[s];
+          let ch = cur.childrenMap.get(sp.key);
+          if (!ch) {
+            ch = {
+              id: (cur === revRoot ? 'rev' : cur.id) + '/' + sp.key,
+              side: 'left',
+              col: sp.col,
+              kind: sp.kind,
+              code: sp.code,
+              name: sp.name,
+              fullName: sp.name,
+              color: sp.color,
+              revL1Code: l1Code,
+              revL2Code: l2Code,
+              value: 0,
+              parent: cur === revRoot ? rootNode : cur,
+              childrenMap: new Map(),
+              children: [],
+            };
+            cur.childrenMap.set(sp.key, ch);
+          }
+          ch.value += val;
+          cur = ch;
+        }
+      }
+
+      for (let i = 0; i < rLeaves.length; i++) {
+        const rr = rLeaves[i];
+        if (wantedBtIdx >= 0 && rr[4] !== wantedBtIdx) continue;
+        const v = rr[rValIdx];
+        if (v <= 0) continue;
+        revTotal += v;
+        const d1 = R.l1[rr[0]];
+        const d2 = R.l2[rr[1]];
+        const d3 = R.l3[rr[2]];
+        const d4 = R.l4[rr[3]];
+        addRevPath(d1[0], d1[1], d1[2], d2[0], d2[1], d3[0], d3[1], d4[0], d4[1], v);
+      }
+
+      // Exact balancing: if Expenditures > Revenues => add Budget Deficit (Borrowing) on Left;
+      // if Revenues > Expenditures (e.g. Speciālais budžets surplus) => add Budget Surplus on Right!
+      if (rootNode.value > revTotal) {
+        deficitCents = rootNode.value - revTotal;
+        addRevPath(
+          'DEFICIT', 'Budžeta deficīts (valsts aizņēmumi)', '#d97706',
+          'DEF', 'Valsts parāda aizņēmumi un kases finansējums',
+          'DEF', 'Valsts parāda vērtspapīri, aizņēmumi un kases atlikumi',
+          'DEF', 'Valsts budžeta deficīta segšana (Valsts kases aizņēmumi / kases līdzekļi)',
+          deficitCents
+        );
+      } else if (revTotal > rootNode.value) {
+        surplusCents = revTotal - rootNode.value;
+        rootNode.value += surplusCents;
+        const surNode = {
+          id: 'root/surplus',
+          col: 1,
+          kind: 'surplus',
+          code: 'UZKR',
+          name: 'Budžeta pārpalikums / uzkrājums',
+          fullName: 'Budžeta pārpalikums (uzkrājums Valsts kases kontā)',
+          color: '#10b981',
+          origColor: '#10b981',
+          value: surplusCents,
+          parent: rootNode,
+          childrenMap: new Map(),
+          children: [],
+        };
+        rootNode.childrenMap.set('surplus', surNode);
+      }
+
+      function finalizeRev(node) {
+        revNodesTotal++;
+        revCols[node.col].push(node);
+        if (node.childrenMap.size === 0) {
+          revLeavesTotal++;
+        } else {
+          const list = Array.from(node.childrenMap.values()).filter(ch => ch.value > 0);
+          for (let i = 0; i < list.length; i++) finalizeRev(list[i]);
+          list.sort((a, b) => b.value - a.value);
+          node.children = list;
+        }
+        node.childrenMap = null;
+      }
+      const topRevList = Array.from(revRoot.childrenMap.values()).filter(ch => ch.value > 0);
+      for (let i = 0; i < topRevList.length; i++) finalizeRev(topRevList[i]);
+      topRevList.sort((a, b) => b.value - a.value);
+      revRoot.children = topRevList;
+      revRoot.childrenMap = null;
+      rootNode.revChildren = topRevList;
+    }
+
     // Pass 2: finalize sorted child arrays & apply continuous Red->Green gradient ON LAST COLUMN ONLY!
-    let totalNodes = 0;
+    let totalNodes = revNodesTotal;
     let totalLeaves = 0;
-    const cols = Array.from({ length: pipe.length }, () => []);
+    const rightCols = Array.from({ length: pipe.length }, () => []);
     const tierTotals = { urgent: 0, 0: 0, 1: 0, 2: 0, 3: 0 };
 
     function finalize(node) {
       totalNodes++;
-      cols[node.col].push(node);
+      rightCols[node.col].push(node);
       if (node.childrenMap.size === 0) {
         totalLeaves++;
         if (state.cutScenario && node.col === lastColIdx) {
@@ -628,31 +806,40 @@
     }
     finalize(rootNode);
 
-    // Pass 3: TRUE MONEY-PROPORTIONAL Zero-Crossing Tree-Sankey Layout
-    // EVERY node's height (girth) is 100% strictly proportional to its exact euro value (zero artificial floor!)
-    const colCount = pipe.length;
+    // Offset right-side node col indices by centerCol so ALL columns share unified [0 .. totalCols-1]
+    if (centerCol > 0) {
+      for (let rc = 0; rc < rightCols.length; rc++) {
+        const arr = rightCols[rc];
+        for (let i = 0; i < arr.length; i++) arr[i].col = rc + centerCol;
+      }
+    }
+    const cols = showRev ? revCols.concat(rightCols) : rightCols;
+
+    // Pass 3: TRUE MONEY-PROPORTIONAL Zero-Crossing Bidirectional Tree-Sankey Layout
+    const colCount = cols.length;
     const colGap = 880;
     const nodeW = 24;
-    const marginLeft = 48;
+    const marginLeft = showRev ? 740 : 48;
     const marginTop = 52;
     const marginRight = 1040;
     const marginBottom = 64;
 
-    const totalMoneyH = 10000; // world Y units representing 100% of rootNode.value
+    const totalMoneyH = 10000;
     const rootVal = Math.max(1, rootNode.value);
 
-    // Step 3a: Assign exact money girth h to every node (sum of children.h === parent.h!)
     function assignExactGirth(node) {
       node.h = (node.value / rootVal) * totalMoneyH;
       for (let i = 0; i < node.children.length; i++) assignExactGirth(node.children[i]);
     }
     assignExactGirth(rootNode);
+    if (showRev) {
+      revRoot.h = totalMoneyH;
+      for (let i = 0; i < revRoot.children.length; i++) assignExactGirth(revRoot.children[i]);
+    }
 
-    // Step 3b: Recursively place children with purely proportional micro-gaps (never distorting bar girth!)
-    // Gap between two adjacent siblings scales proportionally with the smaller sibling's girth,
-    // so tiny branches stay proportionally spaced & crisp when zoomed in without bloating parents.
+    // Layout right expenditure tree
     let cursorY = marginTop;
-    function layout(node) {
+    function layoutRight(node) {
       node.x0 = marginLeft + node.col * colGap;
       node.x1 = node.x0 + nodeW;
 
@@ -664,27 +851,24 @@
       }
 
       const startY = cursorY;
-      const gapFrac = node.col === 0 ? 0.14 : node.col === 1 ? 0.12 : 0.10;
-      const maxSiblingGap = node.h * (node.col === 0 ? 0.012 : 0.025);
+      const relCol = node.col - centerCol;
+      const gapFrac = relCol === 0 ? 0.14 : relCol === 1 ? 0.12 : 0.10;
+      const maxSiblingGap = node.h * (relCol === 0 ? 0.012 : 0.025);
 
       for (let i = 0; i < node.children.length; i++) {
         if (i > 0) {
           const prevH = node.children[i - 1].h;
           const curH = node.children[i].h;
-          const g = Math.min(maxSiblingGap, Math.min(prevH, curH) * gapFrac);
-          cursorY += g;
+          cursorY += Math.min(maxSiblingGap, Math.min(prevH, curH) * gapFrac);
         }
-        layout(node.children[i]);
+        layoutRight(node.children[i]);
       }
 
       const endY = cursorY;
       const spanH = endY - startY;
-      // Place parent's EXACT money-girth bar (node.h) centered vertically within its children's span
       node.y0 = startY + Math.max(0, (spanH - node.h) * 0.5);
       node.y1 = node.y0 + node.h;
 
-      // Pack outgoing ribbon ports strictly edge-to-edge along [node.y0 .. node.y1]
-      // Each child's source port height === child.h (100% constant accurate money girth across the ribbon!)
       let portY = node.y0;
       for (let i = 0; i < node.children.length; i++) {
         const ch = node.children[i];
@@ -693,18 +877,120 @@
         portY = ch.sy1;
       }
     }
+    layoutRight(rootNode);
+    const rightEndY = cursorY;
+    const rightRootY0 = rootNode.y0;
 
-    layout(rootNode);
+    // Layout left revenue tree (mirroring leftward from Center!)
+    let leftEndY = rightEndY;
+    if (showRev) {
+      let lCursorY = marginTop;
+      function layoutLeft(node) {
+        node.x0 = marginLeft + node.col * colGap;
+        node.x1 = node.x0 + nodeW;
+        if (node.children.length === 0) {
+          node.y0 = lCursorY;
+          node.y1 = lCursorY + node.h;
+          lCursorY = node.y1;
+          return;
+        }
+        const startY = lCursorY;
+        const depthFromCenter = centerCol - node.col;
+        const gapFrac = depthFromCenter <= 1 ? 0.14 : 0.11;
+        const maxSiblingGap = node.h * (depthFromCenter <= 1 ? 0.014 : 0.025);
+        for (let i = 0; i < node.children.length; i++) {
+          if (i > 0) {
+            const prevH = node.children[i - 1].h;
+            const curH = node.children[i].h;
+            lCursorY += Math.min(maxSiblingGap, Math.min(prevH, curH) * gapFrac);
+          }
+          layoutLeft(node.children[i]);
+        }
+        const endY = lCursorY;
+        const spanH = endY - startY;
+        node.y0 = startY + Math.max(0, (spanH - node.h) * 0.5);
+        node.y1 = node.y0 + node.h;
+
+        // Pack ports on LEFT edge of this node for its children (to its left)
+        let portY = node.y0;
+        for (let i = 0; i < node.children.length; i++) {
+          const ch = node.children[i];
+          ch.sy0 = portY;
+          ch.sy1 = portY + ch.h;
+          portY = ch.sy1;
+        }
+      }
+
+      const startY = lCursorY;
+      const topGapMax = totalMoneyH * 0.014;
+      for (let i = 0; i < revRoot.children.length; i++) {
+        if (i > 0) {
+          const prevH = revRoot.children[i - 1].h;
+          const curH = revRoot.children[i].h;
+          lCursorY += Math.min(topGapMax, Math.min(prevH, curH) * 0.14);
+        }
+        layoutLeft(revRoot.children[i]);
+      }
+      leftEndY = lCursorY;
+      const leftRootY0 = startY + Math.max(0, (leftEndY - startY - totalMoneyH) * 0.5);
+
+      // Pack incoming ports on LEFT edge of rootNode
+      let rPortY = leftRootY0;
+      for (let i = 0; i < revRoot.children.length; i++) {
+        const ch = revRoot.children[i];
+        ch.sy0 = rPortY;
+        ch.sy1 = rPortY + ch.h;
+        rPortY = ch.sy1;
+      }
+
+      // Align both trees to the EXACT SAME center rootNode Y!
+      const targetY0 = Math.max(rightRootY0, leftRootY0);
+      const shiftR = targetY0 - rightRootY0;
+      const shiftL = targetY0 - leftRootY0;
+      if (shiftR !== 0) {
+        for (let c = centerCol; c < cols.length; c++) {
+          for (let i = 0; i < cols[c].length; i++) {
+            const n = cols[c][i];
+            n.y0 += shiftR; n.y1 += shiftR;
+            if (n.sy0 != null) { n.sy0 += shiftR; n.sy1 += shiftR; }
+          }
+        }
+      }
+      if (shiftL !== 0) {
+        for (let c = 0; c < centerCol; c++) {
+          for (let i = 0; i < cols[c].length; i++) {
+            const n = cols[c][i];
+            n.y0 += shiftL; n.y1 += shiftL;
+            if (n.sy0 != null) { n.sy0 += shiftL; n.sy1 += shiftL; }
+          }
+        }
+      }
+      cursorY = Math.max(rightEndY + shiftR, leftEndY + shiftL);
+    }
 
     // Ensure every column array is strictly sorted by y0 (for O(log N) viewport culling & hit-testing)
     for (let c = 0; c < cols.length; c++) {
       cols[c].sort((a, b) => a.y0 - b.y0);
     }
 
+    const revColDefs = showRev ? [
+      { kind: 'rev_l4', label: 'Ieņēm. EKK8 (0,01 €)', short: 'Ieņ. EKK8', side: 'left' },
+      { kind: 'rev_l3', label: 'Ieņēm. apakšveidi', short: 'Ieņ. apakšv.', side: 'left' },
+      { kind: 'rev_l2', label: 'Nodokļi / Fondi', short: 'Nodokļi', side: 'left' },
+      { kind: 'rev_l1', label: 'Ieņēmumu grupas', short: 'Ieņēmumi', side: 'left' },
+    ] : [];
+    const allPipe = revColDefs.concat(pipe);
+
     return {
       root: rootNode,
       cols,
-      colDefs: pipe.map((p, idx) => ({ ...p, x: marginLeft + idx * colGap, count: cols[idx].length })),
+      centerCol,
+      showRev,
+      revTotal,
+      deficitCents,
+      surplusCents,
+      revLeavesTotal,
+      colDefs: allPipe.map((p, idx) => ({ ...p, x: marginLeft + idx * colGap, count: cols[idx].length })),
       colGap,
       nodeW,
       marginLeft,
@@ -732,11 +1018,23 @@
   function findNodeAt(gx, gy) {
     const T = state.tree;
     if (!T) return null;
-    const colFloat = (gx - T.marginLeft) / T.colGap;
-    const c = Math.floor(colFloat);
-    if (c < 0 || c >= T.cols.length) return null;
-    const colX = T.marginLeft + c * T.colGap;
-    if (gx < colX - 10 / state.cam.kx || gx > colX + T.colGap - 24) return null;
+    const padX = 12 / state.cam.kx;
+    const centerBarX = T.marginLeft + T.centerCol * T.colGap;
+    let c;
+    if (T.centerCol > 0 && gx < centerBarX - padX) {
+      // Left revenue side: each column c owns [colX - colGap + 24 .. colX + nodeW + padX]
+      c = Math.ceil((gx - T.marginLeft - T.nodeW - padX) / T.colGap);
+      if (c < 0) c = 0;
+      if (c >= T.centerCol) return null;
+      const colX = T.marginLeft + c * T.colGap;
+      const minX = c === 0 ? 0 : (colX - T.colGap + T.nodeW + 12);
+      if (gx < minX || gx > colX + T.nodeW + padX) return null;
+    } else {
+      c = Math.floor((gx - T.marginLeft + padX) / T.colGap);
+      if (c < T.centerCol || c >= T.cols.length) return null;
+      const colX = T.marginLeft + c * T.colGap;
+      if (gx < colX - padX || gx > colX + T.colGap - 24) return null;
+    }
 
     const arr = T.cols[c];
     // Hit padding in world Y space (at least 6 screen pixels)
@@ -756,6 +1054,13 @@
   }
 
   function getNodeFullPersonDetails(n) {
+    if (n.side === 'left') {
+      const ro = getRevenueOfficial(n);
+      return [`${ro.name} — ${ro.role}`];
+    }
+    if (n.kind === 'surplus') {
+      return ['Kaspars Āboliņš — Valsts kases pārvaldnieks (speciālā budžeta uzkrājums)'];
+    }
     if (n.kind === 'root') {
       return [
         'Andris Kulbergs — Ministru prezidents (44. MK, 12.2026.) · Finanšu ministrs: Kārlis Purgailis',
@@ -825,10 +1130,12 @@
     const set = new Set();
     let p = node;
     while (p) { set.add(p); p = p.parent; }
-    // Also mark direct children (and if small subtree, all descendants)
     const stack = [node];
+    if (node.revChildren) {
+      for (let i = 0; i < node.revChildren.length; i++) stack.push(node.revChildren[i]);
+    }
     let limit = 0;
-    while (stack.length && limit < 1200) {
+    while (stack.length && limit < 1600) {
       const cur = stack.pop();
       set.add(cur);
       limit++;
@@ -881,16 +1188,16 @@
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
     if (!T) return { w, h, fitKx: 0.14, fitKy: 0.06, fitX: 20, fitY: 38, spanW: 6500 };
-    // Span from first column bar to last column bar + compact room for rightmost labels
     const lastBarRight = T.marginLeft + (T.cols.length - 1) * T.colGap + T.nodeW;
     const isNarrow = w <= 560;
-    const rightLabelPadPx = isNarrow ? 16 : Math.min(200, Math.max(120, w * 0.16));
-    const fitKx = Math.max(0.04, Math.min(0.95, (w - (isNarrow ? 24 : 44) - rightLabelPadPx) / Math.max(1, lastBarRight - T.marginLeft)));
-    const topPad = isNarrow ? 64 : 42;
-    const bottomPad = 62; // clear zoom HUD at bottom
+    const leftLabelPadPx = T.showRev ? (isNarrow ? 12 : Math.min(150, Math.max(95, w * 0.11))) : 0;
+    const rightLabelPadPx = isNarrow ? 16 : Math.min(165, Math.max(105, w * 0.12));
+    const fitKx = Math.max(0.03, Math.min(0.95, (w - (isNarrow ? 20 : 36) - leftLabelPadPx - rightLabelPadPx) / Math.max(1, lastBarRight - T.marginLeft)));
+    const topPad = isNarrow ? 64 : 58;
+    const bottomPad = 62;
     const fitKy = Math.max(0.02, (h - topPad - bottomPad) / Math.max(1, T.height));
-    const visualW = (lastBarRight - T.marginLeft) * fitKx + rightLabelPadPx;
-    const fitX = Math.max(20, (w - visualW) * 0.5) - T.marginLeft * fitKx;
+    const visualW = leftLabelPadPx + (lastBarRight - T.marginLeft) * fitKx + rightLabelPadPx;
+    const fitX = Math.max(16, (w - visualW) * 0.5) + leftLabelPadPx - T.marginLeft * fitKx;
     const fitY = topPad + Math.max(0, (h - topPad - bottomPad - T.height * fitKy) * 0.5) - 52 * fitKy;
     return { w, h, fitKx, fitKy, fitX, fitY, lastBarRight };
   }
@@ -953,15 +1260,19 @@
     const highlightSet = state.hoveredNode ? getLineageSet(state.hoveredNode) : null;
     const barScreenW = Math.max(7, Math.min(26, T.nodeW * kx));
 
-    // 1. DRAW RIBBONS directly in double-precision screen coordinates (zero 32-bit float jitter even at 500,000x!)
-    for (let c = 1; c < T.cols.length; c++) {
+    // 1. DRAW RIBBONS directly in double-precision screen coordinates (Left revenues -> Center -> Right expenditures)
+    for (let c = 0; c < T.cols.length; c++) {
+      if (c === T.centerCol) continue; // center bar has no outgoing parent ribbon; its neighbors draw both sides!
+      const isLeft = c < T.centerCol;
       const colX = T.marginLeft + c * T.colGap;
-      const parentX = colX - T.colGap;
-      if (colX < visX0 - 40 || parentX + T.nodeW > visX1 + 40) continue;
+      const parentColX = isLeft ? (colX + T.colGap) : (colX - T.colGap);
+      const minX = Math.min(colX, parentColX);
+      const maxX = Math.max(colX, parentColX) + T.nodeW;
+      if (maxX < visX0 - 40 || minX > visX1 + 40) continue;
 
-      const sxParentRight = parentX * kx + tx + barScreenW;
-      const sxChildLeft = colX * kx + tx;
-      const sxMid = (sxParentRight + sxChildLeft) * 0.5;
+      const sxLeftEdge = isLeft ? (colX * kx + tx + barScreenW) : (parentColX * kx + tx + barScreenW);
+      const sxRightEdge = isLeft ? (parentColX * kx + tx) : (colX * kx + tx);
+      const sxMid = (sxLeftEdge + sxRightEdge) * 0.5;
 
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
@@ -987,16 +1298,16 @@
         ctx.fillStyle = ch.color || p.color || '#38bdf8';
         ctx.globalAlpha = alpha;
 
-        const sy0 = ch.sy0 * ky + ty;
-        const sy1 = sy0 + Math.max(sh, isHi ? 1.2 : 0.25);
-        const ty0 = ch.y0 * ky + ty;
-        const ty1 = ty0 + Math.max(sh, isHi ? 1.2 : 0.25);
+        const ly0 = (isLeft ? ch.y0 : ch.sy0) * ky + ty;
+        const ly1 = ly0 + Math.max(sh, isHi ? 1.2 : 0.25);
+        const ry0 = (isLeft ? ch.sy0 : ch.y0) * ky + ty;
+        const ry1 = ry0 + Math.max(sh, isHi ? 1.2 : 0.25);
 
         ctx.beginPath();
-        ctx.moveTo(sxParentRight, sy0);
-        ctx.bezierCurveTo(sxMid, sy0, sxMid, ty0, sxChildLeft, ty0);
-        ctx.lineTo(sxChildLeft, ty1);
-        ctx.bezierCurveTo(sxMid, ty1, sxMid, sy1, sxParentRight, sy1);
+        ctx.moveTo(sxLeftEdge, ly0);
+        ctx.bezierCurveTo(sxMid, ly0, sxMid, ry0, sxRightEdge, ry0);
+        ctx.lineTo(sxRightEdge, ry1);
+        ctx.bezierCurveTo(sxMid, ry1, sxMid, ly1, sxLeftEdge, ly1);
         ctx.closePath();
         ctx.fill();
       }
@@ -1037,7 +1348,7 @@
       }
     }
 
-    // 3. DRAW CRISP SCREEN-SPACE LABELS — strictly bounded inside each column's actual screen gap (ZERO cross-column collision!)
+    // 3. DRAW CRISP SCREEN-SPACE LABELS (Left revenues aligned LEFT of bar; Center & Right aligned RIGHT of bar!)
     ctx.save();
     ctx.textBaseline = 'middle';
     const rootVal = T.root.value;
@@ -1045,18 +1356,22 @@
     const pillStroke = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.22)';
 
     for (let c = 0; c < T.cols.length; c++) {
+      const isLeftCol = c < T.centerCol;
+      const isFirstCol = c === 0;
       const isLastCol = c === T.cols.length - 1;
       const colScreenX = (T.marginLeft + c * T.colGap) * kx + tx;
-      const screenX = colScreenX + barScreenW + 6;
-      // Strict horizontal budget: never bleed into the next column's bar!
+      const screenX = isLeftCol ? (colScreenX - 6) : (colScreenX + barScreenW + 6);
       const rawGapW = T.colGap * kx - barScreenW - 14;
-      const maxLabelW = isLastCol
-        ? Math.max(115, Math.min(1400, isPanorama ? Math.max(125, cssW - screenX - 10) : 960 * Math.max(0.55, kx)))
-        : Math.max(0, Math.min(1300, rawGapW));
+      const maxLabelW = (isLeftCol && isFirstCol)
+        ? Math.max(90, Math.min(1200, isPanorama ? Math.max(90, screenX - 10) : 700 * Math.max(0.55, kx)))
+        : isLastCol
+          ? Math.max(105, Math.min(1400, isPanorama ? Math.max(105, cssW - screenX - 10) : 960 * Math.max(0.55, kx)))
+          : Math.max(0, Math.min(1300, rawGapW));
 
-      if (maxLabelW < 46) continue; // skip labels only if columns are compressed super tight
-      if (screenX > cssW + 20 || screenX + maxLabelW < -20) continue;
+      if (maxLabelW < 46) continue;
+      if (isLeftCol ? (screenX - maxLabelW > cssW + 20 || screenX < -20) : (screenX > cssW + 20 || screenX + maxLabelW < -20)) continue;
 
+      ctx.textAlign = isLeftCol ? 'right' : 'left';
       const compactCol = maxLabelW < 185;
       const arr = T.cols[c];
       const startIdx = findFirstVisible(arr, visY0);
@@ -1078,13 +1393,11 @@
         const isHi = !highlightSet || highlightSet.has(n);
         const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && !nodeMatchesCutFilter(n);
 
-        // In full panorama mode, only label prominent nodes cleanly so the overview looks gallery-clean
         const minHForLabel = compactCol ? 14 : 9.5;
         if (sh < minHForLabel && !isSel) continue;
         if (pinnedY - (compactCol ? 9 : 7) < lastDrawnBottom && !isSel) continue;
 
         ctx.globalAlpha = tierDim ? 0.12 : (isHi ? 1 : 0.2);
-        // Use clean short Ministry names when columns are narrow in panorama mode
         const shortMinName = (compactCol && n.kind === 'min' && state.officials?.ministries?.[n.code]?.short)
           ? state.officials.ministries[n.code].short
           : null;
@@ -1093,7 +1406,6 @@
         const showP = !!personShort && n.kind !== 'cofog1' && n.kind !== 'cofogLow';
 
         if (!compactCol && (sh >= 88 || (isSel && sh >= 64))) {
-          // FULL UNTRUNCATED ZOOMED CARD
           ctx.font = '700 13px Inter, sans-serif';
           const titleLines = wrapCanvasText(ctx, displayName, maxLabelW - 14, 3);
           const personLines = (state.showNames && showP) ? getNodeFullPersonDetails(n) : [];
@@ -1131,25 +1443,26 @@
           ctx.strokeStyle = isSel ? '#38bdf8' : pillStroke;
           ctx.lineWidth = isSel ? 1.4 : 1;
           const bw = Math.min(maxLabelW, maxLineW + 16);
+          const boxX = isLeftCol ? (screenX - bw + 4) : (screenX - 4);
+          const txtX = isLeftCol ? (screenX - 3) : (screenX + 3);
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(screenX - 4, adjTop, bw, adjTotalH, 6);
-          else ctx.rect(screenX - 4, adjTop, bw, adjTotalH);
+          if (ctx.roundRect) ctx.roundRect(boxX, adjTop, bw, adjTotalH, 6);
+          else ctx.rect(boxX, adjTop, bw, adjTotalH);
           ctx.fill();
           ctx.stroke();
 
           let cy = adjTop + 14;
           ctx.font = '700 13px Inter, sans-serif';
           ctx.fillStyle = textMain;
-          for (const tl of titleLines) { ctx.fillText(tl, screenX + 3, cy); cy += lineHTitle; }
+          for (const tl of titleLines) { ctx.fillText(tl, txtX, cy); cy += lineHTitle; }
           ctx.font = '600 11.5px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
-          for (const ml of metaLines) { ctx.fillText(ml, screenX + 3, cy); cy += 15.5; }
+          for (const ml of metaLines) { ctx.fillText(ml, txtX, cy); cy += 15.5; }
           ctx.font = '500 11px Inter, sans-serif';
           ctx.fillStyle = textDim;
-          for (const pl of wrappedPerson) { ctx.fillText(pl, screenX + 3, cy); cy += lineHSub; }
+          for (const pl of wrappedPerson) { ctx.fillText(pl, txtX, cy); cy += lineHSub; }
           lastDrawnBottom = adjTop + adjTotalH + 4;
         } else if (compactCol) {
-          // CLEAN PANORAMA LABEL (strictly fits inside narrow column gap with subtle readability pill!)
           const titleFont = '700 10px Inter, sans-serif';
           const valFont = '600 9.5px "JetBrains Mono", monospace';
           ctx.font = titleFont;
@@ -1168,25 +1481,27 @@
           bw = Math.min(maxLabelW, bw + 8);
           const bh = pName ? 34 : (showTwo ? 24 : 14);
           const topY = pinnedY - bh * 0.5;
+          const boxX = isLeftCol ? (screenX - bw + 3) : (screenX - 3);
+          const txtX = isLeftCol ? (screenX - 1) : (screenX + 1);
 
           ctx.fillStyle = pillBg;
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(screenX - 3, topY, bw, bh, 4);
-          else ctx.rect(screenX - 3, topY, bw, bh);
+          if (ctx.roundRect) ctx.roundRect(boxX, topY, bw, bh, 4);
+          else ctx.rect(boxX, topY, bw, bh);
           ctx.fill();
 
           ctx.font = titleFont;
           ctx.fillStyle = textMain;
-          ctx.fillText(tLine, screenX + 1, topY + 7.5);
+          ctx.fillText(tLine, txtX, topY + 7.5);
           if (showTwo) {
             ctx.font = valFont;
             ctx.fillStyle = textAccent;
-            ctx.fillText(vFit, screenX + 1, topY + 18);
+            ctx.fillText(vFit, txtX, topY + 18);
           }
           if (pName) {
             ctx.font = '500 9px Inter, sans-serif';
             ctx.fillStyle = textDim;
-            ctx.fillText(pName, screenX + 1, topY + 28.5);
+            ctx.fillText(pName, txtX, topY + 28.5);
           }
           lastDrawnBottom = topY + bh + 3;
         } else if (sh >= 46 || (isSel && sh >= 32)) {
@@ -1222,19 +1537,29 @@
           lastDrawnBottom = pinnedY + 15;
         } else {
           ctx.font = '600 10.5px Inter, sans-serif';
-          const valStr = ' · ' + fmtEur(n.value);
+          const valStr = isLeftCol ? (fmtEur(n.value) + ' · ') : (' · ' + fmtEur(n.value));
           ctx.font = '600 10px "JetBrains Mono", monospace';
           const valW = ctx.measureText(valStr).width;
           ctx.font = '600 10.5px Inter, sans-serif';
           const titleW = Math.max(40, maxLabelW - valW - 6);
           const tStr = wrapCanvasText(ctx, displayName, titleW, 1)[0];
-          ctx.fillStyle = textMain;
-          ctx.fillText(tStr, screenX, pinnedY);
           const tw = ctx.measureText(tStr).width;
-          if (tw + valW < maxLabelW + 10) {
-            ctx.font = '600 10px "JetBrains Mono", monospace';
-            ctx.fillStyle = textAccent;
-            ctx.fillText(valStr, screenX + tw, pinnedY);
+          if (isLeftCol) {
+            ctx.fillStyle = textMain;
+            ctx.fillText(tStr, screenX, pinnedY);
+            if (tw + valW < maxLabelW + 10) {
+              ctx.font = '600 10px "JetBrains Mono", monospace';
+              ctx.fillStyle = textAccent;
+              ctx.fillText(valStr, screenX - tw, pinnedY);
+            }
+          } else {
+            ctx.fillStyle = textMain;
+            ctx.fillText(tStr, screenX, pinnedY);
+            if (tw + valW < maxLabelW + 10) {
+              ctx.font = '600 10px "JetBrains Mono", monospace';
+              ctx.fillStyle = textAccent;
+              ctx.fillText(valStr, screenX + tw, pinnedY);
+            }
           }
           lastDrawnBottom = pinnedY + 12;
         }
@@ -1355,8 +1680,21 @@
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
 
-    // Show top ~50% of total money height so major ministries & agencies are immediately spacious & readable,
-    // with ~2.3 wide columns visible horizontally!
+    if (T.showRev) {
+      // Frame Left Revenues (L1) -> Center State Budget -> Right Ministries (R1) right in the viewport!
+      const ky = Math.max(0.055, Math.min(0.16, (h - 90) / (T.height * 0.56)));
+      const kx = Math.max(0.32, Math.min(0.54, (w - 40) / (T.colGap * 2.55)));
+      const centerBarX = T.marginLeft + T.centerCol * T.colGap;
+      const target = {
+        kx, ky,
+        x: w * 0.45 - centerBarX * kx,
+        y: 54 - T.root.y0 * ky,
+      };
+      if (animate) animateCam(target);
+      else { state.cam = target; drawCanvas(); }
+      return;
+    }
+
     const ky = Math.max(0.06, Math.min(0.22, (h - 70) / (T.height * 0.42)));
     const kx = Math.max(0.36, Math.min(0.62, (w - 60) / (T.colGap * 2.25)));
     const target = { kx, ky, x: 18, y: 38 };
@@ -1378,14 +1716,14 @@
     const wrap = document.getElementById('stageWrap');
     const w = wrap.clientWidth || 1000;
     const h = wrap.clientHeight || 700;
-    // Zoom vertical money scale so this node's exact girth fills ~150px on screen (works down to €10 branches!)
     const desiredKy = Math.max(0.06, Math.min(500000, 150 / Math.max(1e-6, node.h)));
     const desiredKx = computeKxForKy(desiredKy);
     const focusY = (node.y0 + node.y1) * 0.5;
+    const anchorScreenX = node.side === 'left' ? Math.max(w * 0.65, w - 180) : Math.min(110, w * 0.12);
     animateCam({
       kx: desiredKx,
       ky: desiredKy,
-      x: Math.min(110, w * 0.12) - node.x0 * desiredKx,
+      x: anchorScreenX - node.x0 * desiredKx,
       y: h * 0.48 - focusY * desiredKy,
     }, 450);
   }
@@ -1393,9 +1731,12 @@
   function panToColumn(colIdx) {
     const T = state.tree;
     if (!T || !T.colDefs[colIdx]) return;
-    const kx = Math.max(0.48, state.cam.kx);
+    const wrap = document.getElementById('stageWrap');
+    const w = wrap.clientWidth || 1000;
+    const kx = Math.max(0.45, state.cam.kx);
     const colX = T.colDefs[colIdx].x;
-    animateCam({ kx, ky: state.cam.ky, x: 36 - colX * kx, y: state.cam.y }, 380);
+    const targetX = colIdx < T.centerCol ? (w * 0.72 - colX * kx) : (36 - colX * kx);
+    animateCam({ kx, ky: state.cam.ky, x: targetX, y: state.cam.y }, 380);
   }
 
   // ---- POINTER, 2-FINGER PINCH ZOOM, WHEEL & MINIMAP INTERACTION ----
@@ -1508,7 +1849,7 @@
         const hit = findNodeAt(gx, gy);
         if (hit) {
           const now = Date.now();
-          if (e.pointerType === 'touch' && now - lastTapTime < 320 && hit.col > 0 && hit.children.length > 0) {
+          if (e.pointerType === 'touch' && now - lastTapTime < 320 && hit.side !== 'left' && hit.col > state.tree.centerCol && hit.children.length > 0) {
             drillIntoNode(hit);
           } else {
             selectNode(hit);
@@ -1529,7 +1870,9 @@
       const gx = (e.clientX - rect.left - state.cam.x) / state.cam.kx;
       const gy = (e.clientY - rect.top - state.cam.y) / state.cam.ky;
       const hit = findNodeAt(gx, gy);
-      if (hit && hit.col > 0 && hit.children.length > 0) drillIntoNode(hit);
+      if (!hit) return;
+      if (hit.side === 'left') { selectNode(hit); zoomToNode(hit); }
+      else if (hit.col > state.tree.centerCol && hit.children.length > 0) drillIntoNode(hit);
     });
 
     canvas.addEventListener('wheel', (e) => {
@@ -1594,6 +1937,9 @@
     prog: 'Budžeta programma', sub: 'Apakšprogramma', proj: 'Projekts / Darbības joma',
     cofog1: 'COFOG 1. līmenis', cofogLow: 'COFOG apakšfunkcija',
     ekk4: 'EKK 4. līmenis', ekk7: 'EKK 7. līmenis (centu precizitāte)',
+    rev_l1: 'Ieņēmumu grupa', rev_l2: 'Nodokļu / ieņēmumu kategorija',
+    rev_l3: 'Ieņēmumu EKK pozīcija', rev_l4: 'Ieņēmumu avots (0,01 €)',
+    surplus: 'Budžeta pārpalikums',
   };
 
   function showNodeTooltip(ev, n) {
@@ -1610,7 +1956,7 @@
       </div>
       ${state.cutScenario && n.cutScore != null ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.48);border-left:3.5px solid ${n.cutColor};font-size:11px"><strong style="color:${n.cutColor}">${scoreToLabel(n.cutScore)} (${Math.round(n.cutScore)}/100)</strong><div style="color:var(--text-dim);margin-top:2px">${escHtml(n.cutReason)}</div></div>` : ''}
       ${person ? `<div class="tt-person"><span>Atbildīgā amatpersona</span>${escHtml(person)}</div>` : ''}
-      ${n.col > 0 && n.children.length > 0 ? `<div class="tt-hint">Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
+      ${n.side !== 'left' && n.col > state.tree.centerCol && n.children.length > 0 ? `<div class="tt-hint">Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
     `;
     tooltipEl.classList.remove('hidden');
     const pad = 16;
@@ -1654,7 +2000,18 @@
 
     // Responsible Official Card
     let personHtml = '';
-    if (node.kind === 'root') {
+    if (node.side === 'left') {
+      const ro = getRevenueOfficial(node);
+      personHtml = `
+        <div class="person-card">
+          <div class="person-card-label">Ieņēmumu iekasēšana un atbildība</div>
+          <div class="person-name">${escHtml(ro.name)}</div>
+          <div class="person-role">${escHtml(ro.role)}</div>
+          <div class="person-extra">
+            <div><strong>Joma:</strong> ${escHtml(ro.detail)}</div>
+          </div>
+        </div>`;
+    } else if (node.kind === 'root') {
       personHtml = `
         <div class="person-card">
           <div class="person-card-label">Politiskā un fiskālā atbildība</div>
@@ -1696,8 +2053,54 @@
         </div>`;
     }
 
-    // Monthly & 2026 Plan for Root or Ministry
+    // Monthly & 2026 Plan for Root, Ministry, or Revenue L1
     let extraStatsHtml = '';
+    if (node.kind === 'root' && state.tree.showRev) {
+      const T = state.tree;
+      const revList = node.revChildren || [];
+      extraStatsHtml += `
+        <div class="stat-card">
+          <div class="section-title"><span>Ieņēmumi — no kurienes nāk nauda (${state.year})</span></div>
+          <div class="stat-subrow"><span>Ieņēmumi kopā</span><strong class="mono" style="color:#10b981">${fmtEur(T.revTotal)}</strong></div>
+          ${T.deficitCents > 0 ? `<div class="stat-subrow"><span>Budžeta deficīts (aizņēmumi)</span><strong class="mono" style="color:#f59e0b">${fmtEur(T.deficitCents)}</strong></div>` : ''}
+          ${T.surplusCents > 0 ? `<div class="stat-subrow"><span>Budžeta pārpalikums / uzkrājums</span><strong class="mono" style="color:#10b981">${fmtEur(T.surplusCents)}</strong></div>` : ''}
+          <div class="child-list" style="margin-top:8px">
+            ${revList.map((rc, ridx) => {
+              const pct = (rc.value / Math.max(1, T.root.value)) * 100;
+              return `
+                <div class="child-row" data-ridx="${ridx}">
+                  <div class="child-row-top">
+                    <div class="child-name">${escHtml(rc.name)}</div>
+                    <div class="child-val mono" style="color:#10b981">${fmtEur(rc.value)}</div>
+                  </div>
+                  <div class="child-sub">
+                    <span>${rc.children.length} kategorijas</span>
+                    <span class="mono">${fmtPct(rc.value, T.root.value)}</span>
+                  </div>
+                  <div class="child-bar"><div style="width:${Math.max(1, pct).toFixed(1)}%;background:${rc.color}"></div></div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+    if (node.kind === 'rev_l1' && state.revenues && node.revL1Code !== 'DEFICIT') {
+      const mObj = state.year === 2025 ? state.revenues.monthly2025 : state.revenues.monthly2026;
+      const months = (mObj && mObj[node.revL1Code]) ? mObj[node.revL1Code] : null;
+      if (months) {
+        const activeMonths = state.year === 2025 ? 12 : state.revenues.meta.y2026Months;
+        const maxM = Math.max(...months.slice(0, activeMonths), 1);
+        const bars = months.slice(0, activeMonths).map((v, idx) => {
+          const bh = Math.max(2, (Math.max(0, v) / maxM) * 44);
+          const bx = idx * 30 + 4;
+          return `<rect x="${bx}" y="${48 - bh}" width="22" height="${bh}" rx="3" fill="${node.color || '#10b981'}" opacity="0.85"><title>${MONTHS_LV[idx]} ${state.year}: ${fmtEur(v)}</title></rect><text x="${bx + 11}" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="9">${MONTHS_LV[idx]}</text>`;
+        }).join('');
+        extraStatsHtml += `
+          <div class="stat-card">
+            <div class="section-title"><span>Ikmēneša ieņēmumu iekasēšana (${state.year})</span><span class="mono">${activeMonths} mēn.</span></div>
+            <svg class="sparkline-svg" viewBox="0 0 ${activeMonths * 30 + 6} 64">${bars}</svg>
+          </div>`;
+      }
+    }
     if (node.kind === 'root' || node.kind === 'min') {
       const minCode = node.kind === 'min' ? node.code : null;
       const planCents = minCode ? (D.plan2026ByMin[minCode] || 0) : D.meta.plan2026Total;
@@ -1729,14 +2132,14 @@
             ` : `<div class="stat-subrow"><span>Salīdzinājums pret 2025. g.</span><strong class="mono">${planCents >= node.value ? '+' : ''}${fmtEur(planCents - node.value)}</strong></div>`}
           </div>`;
       }
-      extraStatsHtml = `${planBlock}
+      extraStatsHtml += `${planBlock}
         <div class="stat-card">
           <div class="section-title"><span>Ikmēneša NETO izpilde (${state.year})</span><span class="mono">${activeMonths} mēn.</span></div>
           <svg class="sparkline-svg" viewBox="0 0 ${activeMonths * 30 + 6} 64">${bars}</svg>
         </div>`;
     }
 
-    const canIsolate = node.col > 0 && node.children.length > 0;
+    const canIsolate = node.side !== 'left' && node.col > state.tree.centerCol && node.children.length > 0 && node.kind !== 'surplus';
     const actionHtml = `
       <div class="action-row">
         ${canIsolate ? `<button id="btnInspIsolate" class="btn-primary">Izolēt šo zaru pilnā ekrānā</button>` : ''}
@@ -1803,11 +2206,17 @@
     const zBtn = document.getElementById('btnInspZoom');
     if (zBtn) zBtn.onclick = () => zoomToNode(node);
 
-    body.querySelectorAll('.child-row').forEach(el => {
+    body.querySelectorAll('.child-row[data-cidx]').forEach(el => {
       const ch = children[+el.dataset.cidx];
       el.onclick = () => { selectNode(ch); zoomToNode(ch); };
-      el.ondblclick = () => { if (ch.children.length) drillIntoNode(ch); };
+      el.ondblclick = () => { if (ch.side !== 'left' && ch.children.length && ch.kind !== 'surplus') drillIntoNode(ch); };
     });
+    if (node.revChildren) {
+      body.querySelectorAll('.child-row[data-ridx]').forEach(el => {
+        const rc = node.revChildren[+el.dataset.ridx];
+        el.onclick = () => { selectNode(rc); zoomToNode(rc); };
+      });
+    }
   }
 
   // ---- DRILL / ISOLATE BRANCH ----
@@ -1818,10 +2227,12 @@
   }
 
   async function drillIntoNode(node) {
-    // Collect path from root down to node (skipping col 0 which is already in drillPath)
+    if (node.side === 'left' || node.kind === 'surplus') return;
+    // Collect path from root down to node (skipping centerCol which is already root)
     const added = [];
     let cur = node;
-    while (cur && cur.col > 0) {
+    const cCol = state.tree ? state.tree.centerCol : 0;
+    while (cur && cur.col > cCol) {
       added.unshift({
         kind: cur.kind,
         idx: cur.idx,
@@ -1891,8 +2302,9 @@
     const T = state.tree;
     if (!T) return;
     const matches = [];
-    // Search directly across ALL currently built tree nodes (up to 26,000 nodes — takes ~8ms!)
-    for (let c = 1; c < T.cols.length; c++) {
+    // Search directly across ALL currently built tree nodes (both Left revenues & Right expenditures!)
+    for (let c = 0; c < T.cols.length; c++) {
+      if (c === T.centerCol) continue;
       const arr = T.cols[c];
       for (let i = 0; i < arr.length; i++) {
         const n = arr[i];
@@ -1944,6 +2356,13 @@
         desc: 'Galvenais un detalizētākais publiskais avots Latvijā. Satur ikmēneša faktisko izpildi līdz 0,01 € precizitātei visām 171 valsts iestādēm, 298 programmām, 545 apakšprogrammām, 1 074 projektiem/jomām, 97 COFOG apakšfunkcijām un 205 EKK 7. līmeņa kodiem.',
         pills: ['CSV / XLSX / CKAN API', 'Atjaunots: 08.12.2026.', '17 573 unikāli zari'],
         url: 'https://data.gov.lv/dati/lv/dataset/valsts-budzeta-izpilde-pa-iestadem-budzeta-programmam-apaksprogrammam-un-klasifikacijas-kodiem',
+      },
+      {
+        primary: true,
+        title: '1b. Valsts kase — Valsts pamatbudžeta un speciālā budžeta ieņēmumi (data.gov.lv)',
+        desc: 'Kreisās puses ieņēmumu avots līdz 0,01 € precizitātei: visi nodokļi (PVN, VSAOI, akcīze pa produktu veidiem, UIN, IIN, auto/azartspēļu/dabas resursu nodoklis, muita), ES fondi (ERAF, ELGF, RRF, Kohēzijas fonds, ELFLA, ESF), dividendes, nodevas, sodi un iestāžu pašu ieņēmumi.',
+        pills: ['CSV / XLSX', 'Atjaunots: 08.12.2026.', '411–443 ieņēmumu zari'],
+        url: 'https://data.gov.lv/dati/lv/dataset/valsts-pamatbudzeta-un-speciala-budzeta-ienemumi',
       },
       {
         primary: true,
@@ -2136,7 +2555,8 @@
   function exportCurrentCsv() {
     const T = state.tree;
     if (!T) return;
-    const headers = T.colDefs.map(c => c.label).concat(['Atbildīgā amatpersona', 'Summa (EUR)']);
+    const rightDefs = T.colDefs.slice(T.centerCol);
+    const headers = rightDefs.map(c => c.label).concat(['Atbildīgā amatpersona', 'Summa (EUR)']);
     const q = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
     const lines = [headers.map(q).join(',')];
 
@@ -2152,7 +2572,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `valstsizdevumi_${state.year}_${state.cons}_${T.cols.length}lim.csv`;
+    a.download = `valstsizdevumi_${state.year}_${state.cons}_${rightDefs.length}lim.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2519,12 +2939,14 @@
 
   async function boot() {
     try {
-      const [dictResp, offResp] = await Promise.all([
+      const [dictResp, offResp, revResp] = await Promise.all([
         fetch('data/dict.json'),
         fetch('data/officials.json'),
+        fetch('data/revenues.json'),
       ]);
       state.dict = await dictResp.json();
       state.officials = await offResp.json();
+      state.revenues = await revResp.json();
 
       state.dict.ekk4.forEach((_, i) => { state.ekk4Colors[i] = PALETTE_EKK[i % PALETTE_EKK.length]; });
       state.dict.cofog1.forEach((_, i) => { state.cofogColors[i] = PALETTE_COFOG[i % PALETTE_COFOG.length]; });

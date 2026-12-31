@@ -22,7 +22,7 @@
     cutScenario: false,
     cutTierFilter: null,   // null | 'urgent' | 0 | 1 | 2 | 3
     cutSpotlight: null,    // { leaves: Set, ancestors: Set, sorted: Node[] }
-    urgentSort: 'score',   // 'score' | 'value'
+    urgentSort: 'value',   // 'value' | 'name'
     tree: null,
     hoveredNode: null,
     selectedNode: null,
@@ -272,7 +272,7 @@
   }
 
   function scoreToBand(score) {
-    if (score <= 15) return 'urgent';
+    if (Math.round(score) <= 1) return 'urgent';
     if (score <= 30) return 0;
     if (score <= 55) return 1;
     if (score <= 78) return 2;
@@ -1225,11 +1225,11 @@
 
         ctx.globalAlpha = spotDim ? 0.12 : (isHi ? 1 : 0.2);
 
-        // Special crisp crimson spotlight pill for highlighted urgent cuts (1-15/100)
+        // Special crisp crimson spotlight pill for highlighted urgent cuts (1/100 only)
         if (isSpotLeaf && isUrgentSpot && sh < 46) {
           const scoreTag = `${Math.round(n.cutScore)}/100`;
           const valTag = fmtEurCompact(n.value);
-          const badgeTxt = `🔥 ${scoreTag} · ${n.name} · ${valTag}`;
+          const badgeTxt = `${scoreTag} · ${n.name} · ${valTag}`;
           ctx.font = '700 10.5px Inter, sans-serif';
           const fitTxt = wrapCanvasText(ctx, badgeTxt, maxLabelW - 10, 1)[0];
           const bw = Math.min(maxLabelW, ctx.measureText(fitTxt).width + 12);
@@ -1259,7 +1259,7 @@
           const wrappedPerson = [];
           ctx.font = '500 11px Inter, sans-serif';
           for (const pl of personLines) {
-            for (const w of wrapCanvasText(ctx, '👤 ' + pl, maxLabelW - 14, 2)) wrappedPerson.push(w);
+            for (const w of wrapCanvasText(ctx, pl, maxLabelW - 14, 2)) wrappedPerson.push(w);
           }
 
           const metaParts = [
@@ -1311,7 +1311,7 @@
           ctx.font = valFont;
           const vFit = wrapCanvasText(ctx, fmtEurCompact(n.value), maxLabelW - 8, 1)[0];
           const showTwo = sh >= 24;
-          const pName = (showP && sh >= 38 && maxLabelW >= 90) ? wrapCanvasText(ctx, '👤 ' + personShort, maxLabelW - 8, 1)[0] : '';
+          const pName = (showP && sh >= 38 && maxLabelW >= 90) ? wrapCanvasText(ctx, personShort, maxLabelW - 8, 1)[0] : '';
 
           ctx.font = titleFont;
           let bw = ctx.measureText(tLine).width;
@@ -1349,7 +1349,7 @@
           if (showP) {
             ctx.font = '500 10.5px Inter, sans-serif';
             ctx.fillStyle = textDim;
-            ctx.fillText(wrapCanvasText(ctx, '👤 ' + personShort, maxLabelW, 1)[0], screenX, cy);
+            ctx.fillText(wrapCanvasText(ctx, personShort, maxLabelW, 1)[0], screenX, cy);
             cy += 13;
           }
           lastDrawnBottom = cy;
@@ -1360,7 +1360,7 @@
 
           ctx.font = '600 10px "JetBrains Mono", monospace';
           ctx.fillStyle = textAccent;
-          const line2 = showP ? `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)}) · 👤 ${personShort}` : `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})`;
+          const line2 = showP ? `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)}) · ${personShort}` : `${fmtEur(n.value)} (${fmtPct(n.value, rootVal)})`;
           ctx.fillText(wrapCanvasText(ctx, line2, maxLabelW, 1)[0], screenX, pinnedY + 8);
           lastDrawnBottom = pinnedY + 15;
         } else {
@@ -1688,8 +1688,8 @@
         ${KIND_NAMES[n.kind] || n.kind}${n.code ? ' · Kods: ' + escHtml(n.code) : ''}${n.children.length ? ' · Sadalās ' + n.children.length + ' daļās' : ' · Gala pozīcija'}
       </div>
       ${state.cutScenario && n.cutScore != null ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.48);border-left:3.5px solid ${n.cutColor};font-size:11px"><strong style="color:${n.cutColor}">${scoreToLabel(n.cutScore)} (${Math.round(n.cutScore)}/100)</strong><div style="color:var(--text-dim);margin-top:2px">${escHtml(n.cutReason)}</div></div>` : ''}
-      ${person ? `<div class="tt-person"><span>Atbildīgā amatpersona</span>👤 ${escHtml(person)}</div>` : ''}
-      ${n.col > 0 && n.children.length > 0 ? `<div class="tt-hint">💡 Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
+      ${person ? `<div class="tt-person"><span>Atbildīgā amatpersona</span>${escHtml(person)}</div>` : ''}
+      ${n.col > 0 && n.children.length > 0 ? `<div class="tt-hint">Dubultklikšķini, lai izolētu šo zaru pilnā ekrānā</div>` : ''}
     `;
     tooltipEl.classList.remove('hidden');
     const pad = 16;
@@ -1737,7 +1737,7 @@
       const rInfo = getMunInfo('Rīga'), oInfo = getMunInfo('Ogres novads'), aInfo = getMunInfo('Ādažu novads');
       personHtml = `
         <div class="person-card">
-          <div class="person-card-label">👤 3 pašvaldību politiskā un administratīvā vadība (12.2026.)</div>
+          <div class="person-card-label">3 pašvaldību politiskā un administratīvā vadība (12.2026.)</div>
           <div class="person-extra" style="margin-top:0;padding-top:0;border-top:none">
             <div><strong>Rīga:</strong> ${escHtml(rInfo.mayor2026)} (mērs) · Izpilddir.: ${escHtml(rInfo.exec2026)}</div>
             <div><strong>Ogres novads:</strong> ${escHtml(oInfo.mayor2026)} (mērs) · Izpilddir.: ${escHtml(oInfo.exec2026)}</div>
@@ -1748,7 +1748,7 @@
       const m = getMunInfo(mName);
       personHtml = `
         <div class="person-card">
-          <div class="person-card-label">👤 Pašvaldības vadība (${escHtml(m.population)})</div>
+          <div class="person-card-label">Pašvaldības vadība (${escHtml(m.population)})</div>
           <div class="person-name">${escHtml(m.mayor2026)}</div>
           <div class="person-role">${escHtml(m.mayorRole)}</div>
           <div class="person-extra">
@@ -1766,7 +1766,7 @@
       const primaryRole = node.deptRole || deptObj?.role || m.mayorRole;
       personHtml = `
         <div class="person-card">
-          <div class="person-card-label">👤 Atbildīgā amatpersona (${escHtml(m.short)})</div>
+          <div class="person-card-label">Atbildīgā amatpersona (${escHtml(m.short)})</div>
           <div class="person-name">${escHtml(primaryName)}</div>
           <div class="person-role">${escHtml(primaryRole)}</div>
           <div class="person-extra">
@@ -1819,8 +1819,8 @@
     const canIsolate = node.col > 0 && node.children.length > 0;
     const actionHtml = `
       <div class="action-row">
-        ${canIsolate ? `<button id="btnInspIsolate" class="btn-primary">🔍 Izolēt šo zaru pilnā ekrānā</button>` : ''}
-        <button id="btnInspZoom" class="btn-secondary">🎯 Piezūmēt</button>
+        ${canIsolate ? `<button id="btnInspIsolate" class="btn-primary">Izolēt šo zaru pilnā ekrānā</button>` : ''}
+        <button id="btnInspZoom" class="btn-secondary">Piezūmēt</button>
       </div>`;
 
     const children = node.children;
@@ -1838,7 +1838,7 @@
                   <div class="child-val mono">${fmtEur(ch.value)}</div>
                 </div>
                 <div class="child-sub">
-                  <span>${pLine ? '👤 ' + escHtml(trunc(pLine, 32)) : escHtml(ch.code || '')}${ch.children.length ? ' · ' + ch.children.length + ' apakšzari' : ''}</span>
+                  <span>${pLine ? escHtml(trunc(pLine, 32)) : escHtml(ch.code || '')}${ch.children.length ? ' · ' + ch.children.length + ' apakšzari' : ''}</span>
                   <span class="mono">${fmtPct(ch.value, node.value)}</span>
                 </div>
                 <div class="child-bar"><div style="width:${Math.max(1, pct).toFixed(1)}%;background:${ch.color || '#38bdf8'}"></div></div>
@@ -1846,7 +1846,7 @@
           }).join('')}
           ${children.length > 120 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${children.length - 120} pozīcijas (redzamas diagrammā un CSV eksportā)</div>` : ''}
         </div>
-      </div>` : `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">✅ Šī ir visdetalizētākā pieejamā Valsts kases pašvaldību izdevumu gala pozīcija (0,01 € precizitāte).</div>`;
+      </div>` : `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šī ir visdetalizētākā pieejamā Valsts kases pašvaldību izdevumu gala pozīcija (0,01 € precizitāte).</div>`;
 
     const cutCardHtml = (state.cutScenario && node.cutScore != null) ? `
       <div class="cut-badge-card" style="border-color:${node.cutColor}">
@@ -1922,7 +1922,7 @@
 
   function renderBreadcrumbsAndColNav() {
     const nav = document.getElementById('breadcrumbs');
-    const rootCrumb = state.munFilter === 'ALL' ? '🏘️ Rīga, Ogre un Ādaži' : '🏘️ ' + state.munFilter;
+    const rootCrumb = state.munFilter === 'ALL' ? 'Rīga, Ogre un Ādaži' : state.munFilter;
     let html = `<button class="crumb ${state.drillPath.length === 0 ? 'active' : ''}" data-d="0">${escHtml(rootCrumb)}</button>`;
     state.drillPath.forEach((d, idx) => {
       const isLast = idx === state.drillPath.length - 1;
@@ -1989,7 +1989,7 @@
           </div>
           <div class="search-item-meta">
             <span class="search-tag">${escHtml(KIND_NAMES[m.node.kind] || m.node.kind)}</span>
-            <span>${m.person ? '👤 ' + escHtml(trunc(m.person, 36)) : ''}${m.node.munName ? ' · ' + escHtml(m.node.munName) : ''}</span>
+            <span>${m.person ? escHtml(trunc(m.person, 36)) : ''}${m.node.munName ? ' · ' + escHtml(m.node.munName) : ''}</span>
           </div>
         </div>
       `).join('');
@@ -2061,7 +2061,7 @@
 
     document.getElementById('sourcesModalBody').innerHTML = `
       <div class="stat-card" style="border-color:rgba(34,197,94,0.4)">
-        <div class="section-title"><span>✅ Pašvaldību budžeta centu precizitātes pārbaude (NETO konsolidētais kopbudžets)</span></div>
+        <div class="section-title"><span>Pašvaldību budžeta centu precizitātes pārbaude (NETO konsolidētais kopbudžets)</span></div>
         <p style="font-size:12px;color:var(--text-dim);line-height:1.6">
           • <strong>Rīga:</strong> 2025 (PB+ZD) = <strong class="mono" style="color:var(--accent)">${fmtEur(net25['Rīga'])}</strong> · 2026 Jan–Nov = <strong class="mono">${fmtEur(y26['Rīga'])}</strong> · 2026 Plāns = <strong class="mono">${fmtEur(D.plan2026['Rīga'])}</strong><br/>
           • <strong>Ogres novads:</strong> 2025 (PB+ZD) = <strong class="mono" style="color:var(--accent)">${fmtEur(net25['Ogres novads'])}</strong> · 2026 Jan–Nov = <strong class="mono">${fmtEur(y26['Ogres novads'])}</strong> · 2026 Plāns = <strong class="mono">${fmtEur(D.plan2026['Ogres novads'])}</strong><br/>
@@ -2212,21 +2212,21 @@
     rebuildAndRender(true);
   }
 
-  // ---- URGENT CUTS (1-15/100) SPOTLIGHT INSPECTOR ----
+  // ---- URGENT CUTS (1/100 ONLY) SPOTLIGHT INSPECTOR ----
   function renderUrgentInspector() {
     const T = state.tree;
     if (!T || !state.cutSpotlight) return;
     const list = state.cutSpotlight.sorted.slice();
-    if (state.urgentSort === 'score') {
-      list.sort((a, b) => (a.cutScore - b.cutScore) || (b.value - a.value));
+    if (state.urgentSort === 'name') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'lv') || (b.value - a.value));
     } else {
       list.sort((a, b) => b.value - a.value);
     }
     const totalUrgent = list.reduce((acc, n) => acc + n.value, 0);
 
-    document.getElementById('inspKind').textContent = '🔥 Griezt nekavējoties';
-    document.getElementById('inspCode').textContent = '1–15 / 100';
-    document.getElementById('inspTitle').textContent = 'Vietas, kuras jāgriež pirmās';
+    document.getElementById('inspKind').textContent = 'Griezt nekavējoties';
+    document.getElementById('inspCode').textContent = '1/100';
+    document.getElementById('inspTitle').textContent = 'Vietas, kuras jāgriež pirmās (1/100)';
 
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
@@ -2236,17 +2236,17 @@
         <div class="stat-big mono" style="color:#ff4d6d">${fmtEur(totalUrgent)}</div>
         <div class="stat-subrow">
           <span><strong>${fmtPct(totalUrgent, T.root.value)}</strong> no skata</span>
-          <span><strong>${list.length}</strong> izceltās pozīcijas (1–15/100)</span>
+          <span><strong>${list.length}</strong> izceltās pozīcijas (tikai 1/100)</span>
         </div>
       </div>
 
       <div class="action-row">
-        <button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">1→15 pēc prioritātes</button>
-        <button id="btnUrgSortVal" class="${state.urgentSort === 'value' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
+        <button id="btnUrgSortVal" class="${state.urgentSort !== 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
+        <button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>
       </div>
 
       <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45">
-        Diagrammā ar sarkanu gaismu izcelti visi <strong>1–15/100</strong> zari un to pilnais ceļš no pašvaldības. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
+        Diagrammā izcelti tikai <strong>1/100</strong> zari un to pilnais ceļš no pašvaldības. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
       </div>
 
       <div class="child-list">
@@ -2258,21 +2258,22 @@
           return `
             <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.38)">
               <div class="child-row-top">
-                <div class="child-name"><span class="urgent-score-pill mono">${Math.round(n.cutScore)}/100</span>${escHtml(n.name)}</div>
+                <div class="child-name"><span class="urgent-score-pill mono">1/100</span>${escHtml(n.name)}</div>
                 <div class="child-val mono" style="color:#ff6b81">${fmtEur(n.value)}</div>
               </div>
               <div class="child-sub">
                 <span>${escHtml(ancestors.join(' › '))}</span>
               </div>
-              <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.35">${escHtml(n.cutReason)}${person ? ' · 👤 ' + escHtml(trunc(person, 28)) : ''}</div>
+              <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.35">${escHtml(n.cutReason)}${person ? ' · ' + escHtml(trunc(person, 28)) : ''}</div>
             </div>`;
         }).join('')}
+        ${list.length === 0 ? `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šajā griezumā nav pozīciju ar vērtējumu 1/100.</div>` : ''}
         ${list.length > 150 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${list.length - 150} pozīcijas</div>` : ''}
       </div>
     `;
 
-    document.getElementById('btnUrgSortScore').onclick = () => { state.urgentSort = 'score'; renderUrgentInspector(); };
     document.getElementById('btnUrgSortVal').onclick = () => { state.urgentSort = 'value'; renderUrgentInspector(); };
+    document.getElementById('btnUrgSortName').onclick = () => { state.urgentSort = 'name'; renderUrgentInspector(); };
     body.querySelectorAll('[data-uidx]').forEach(el => {
       const target = list[+el.dataset.uidx];
       el.onclick = () => {

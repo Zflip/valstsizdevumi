@@ -344,9 +344,9 @@ body {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 7px;
-  padding: 3px 8px;
+  padding: 3px 7px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10.5px;
   cursor: pointer;
   transition: all 0.14s;
   white-space: nowrap;

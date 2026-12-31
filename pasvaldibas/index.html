@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css?v=15" />
+  <link rel="stylesheet" href="../styles.css?v=16" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M12 46V26l20-12 20 12v20H12z' fill='%23ffffff' opacity='0.92'/%3E%3Crect x='26' y='32' width='12' height='14' fill='%230284c7'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -25,8 +25,8 @@
       </div>
 
       <nav class="page-switch" aria-label="Sadaļas izvēle">
-        <a href="../" class="page-tab">🇱🇻 Valsts</a>
-        <a href="./" class="page-tab active" aria-current="page">🏘️ Pašvaldības</a>
+        <a href="../" class="page-tab">Valsts</a>
+        <a href="./" class="page-tab active" aria-current="page">Pašvaldības</a>
       </nav>
 
       <div class="search-wrap">
@@ -113,9 +113,9 @@
             <span class="sc-grad-bar" aria-hidden="true"></span>
             <span>Taupības spektrs</span>
           </button>
-          <button id="btnUrgentCuts" class="btn-urgent" aria-pressed="false" title="Izcelt pašvaldības izdevumus, kurus jāgriež pirmos — Griezt nekavējoties (1–15/100) un atvērt to sarakstu">
+          <button id="btnUrgentCuts" class="btn-urgent" aria-pressed="false" title="Izcelt pašvaldības izdevumus, kurus jāgriež pirmos — tikai 1/100 (Griezt nekavējoties)">
             <span class="urgent-dot" aria-hidden="true"></span>
-            <span>Griezt pirmos (1–15)</span>
+            <span>Griezt pirmos (1/100)</span>
           </button>
         </div>
       </div>
@@ -135,7 +135,7 @@
     <!-- BREADCRUMB & COLUMN TELEPORT BAR (ROW 3) -->
     <div class="crumbbar">
       <nav id="breadcrumbs" class="breadcrumbs" aria-label="Navigācijas ceļš">
-        <button class="crumb active" data-depth="0">🏘️ Rīga, Ogre un Ādaži</button>
+        <button class="crumb active" data-depth="0">Rīga, Ogre un Ādaži</button>
       </nav>
       <div id="colNav" class="col-nav" title="Klikšķini uz kolonnas, lai ātri pārvietotos pa labi/kreisi"></div>
     </div>
@@ -148,10 +148,10 @@
           <span class="sc-scale-grad"></span>
           <span class="sc-scale-lbl">Saglabāt</span>
         </div>
-        <button class="sc-chip sc-bu" data-tier="urgent" title="1–15 punkti: Griezt nekavējoties — izceļ pašus pirmos griežamos izdevumus un to ceļu diagrammā">
-          <i style="background:#ff1e3c"></i><strong>🔥 Nekavējoties (1–15)</strong> <span id="scBUVal" class="mono">—</span>
+        <button class="sc-chip sc-bu" data-tier="urgent" title="Tikai 1/100: Griezt nekavējoties — izceļ pašus pirmos griežamos izdevumus un to ceļu diagrammā">
+          <i style="background:#ff1e3c"></i><strong>Nekavējoties (1/100)</strong> <span id="scBUVal" class="mono">—</span>
         </button>
-        <button class="sc-chip sc-b0" data-tier="0" title="16–30 punkti: visvieglāk samazināmie / atliekamie pašvaldības tēriņi">
+        <button class="sc-chip sc-b0" data-tier="0" title="2–30 punkti: visvieglāk samazināmie / atliekamie pašvaldības tēriņi">
           <i style="background:#dc2626"></i><strong>Griezt vispirms</strong> <span id="scB0Val" class="mono">—</span>
         </button>
         <button class="sc-chip sc-b1" data-tier="1" title="31–55 punkti: pārskatāmie un optimizējamie tēriņi">
@@ -191,7 +191,7 @@
 
       <!-- Floating Hint Banner -->
       <div id="canvasHint" class="canvas-hint">
-        <span>🖱️ <strong>Ritināt</strong> = piezūmēt (atklāj pilnu tekstu un atbildīgos) · <strong>Vilkt</strong> = pārvietoties · <strong>Dubultklikšķis</strong> = izolēt zaru</span>
+        <span><strong>Ritināt</strong> = piezūmēt (atklāj pilnu tekstu un atbildīgos) · <strong>Vilkt</strong> = pārvietoties · <strong>Dubultklikšķis</strong> = izolēt zaru</span>
         <button id="closeHint" aria-label="Aizvērt padomu">×</button>
       </div>
 
@@ -204,7 +204,7 @@
         <button id="zoomFit" class="hud-btn hud-text" title="Pielāgot visu diagrammu ekrānam">Viss koks</button>
         <button id="zoomReadable" class="hud-btn hud-text" title="Lasāms sākuma skats">Lasāms</button>
         <div class="hud-sep"></div>
-        <button id="toggleNames" class="hud-btn hud-text active" title="Rādīt/slēpt atbildīgo amatpersonu vārdus uz diagrammas">👤 Vārdi</button>
+        <button id="toggleNames" class="hud-btn hud-text active" title="Rādīt/slēpt atbildīgo amatpersonu vārdus uz diagrammas">Vārdi</button>
         <button id="btnExportCsv" class="hud-btn hud-text" title="Lejupielādēt pašreizējā zara pilnos datus CSV formātā">⬇ CSV</button>
       </div>
 
@@ -267,6 +267,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

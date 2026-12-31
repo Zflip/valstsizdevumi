@@ -342,11 +342,11 @@
       case '03.000': score = 79; reason = 'Sabiedriskā kārtība, policija, glābšana un tiesu sistēma'; break;
       case '10.000': score = 72; reason = 'Sociālā aizsardzība un pabalstu sistēma'; break;
       case '09.000': score = 63; reason = 'Izglītības nodrošināšana un skolu darbs'; break;
-      case '01.000': score = 38; reason = 'Vispārējie valdības un administrācijas izdevumi'; break;
-      case '05.000': score = 31; reason = 'Vides aizsardzības programmas un uzraudzība'; break;
-      case '06.000': score = 27; reason = 'Teritoriju un mājokļu apsaimniekošanas atbalsts'; break;
-      case '04.000': score = 24; reason = 'Ekonomiskā darbība, nozaru atbalsts un komersantu subsīdijas'; break;
-      case '08.000': score = 16; reason = 'Kultūra, mediji, sports un atpūta — krīzē samazināms vispirms'; break;
+      case '01.000': score = 38; reason = 'Vispārējie valdības un administrācijas izdevumi — liela daļa birokrātijas un kanceleju tēriņu nav nepieciešami valsts pamatpakalpojumu darbībai.'; break;
+      case '05.000': score = 31; reason = 'Vides aizsardzības programmas un uzraudzība — daudzas projektu shēmas var atlikt, saglabājot tikai kritisko uzraudzību.'; break;
+      case '06.000': score = 27; reason = 'Teritoriju un mājokļu apsaimniekošanas atbalsta programmas — attīstības un labiekārtošanas projekti, kurus krīzes vai taupības gadījumā var atlikt uz vēlākiem gadiem bez tūlītēja kaitējuma iedzīvotāju drošībai.'; break;
+      case '04.000': score = 24; reason = 'Ekonomiskā darbība, nozaru atbalsts un komersantu subsīdijas — valsts iejaukšanās tirgū nav pamatfunkcija. Konkurētspējīgi uzņēmumi var darboties tirgus apstākļos bez nodokļu maksātāju dotācijām, un bez tām pamatpakalpojumi neapstājas.'; break;
+      case '08.000': score = 16; reason = 'Kultūra, mediji, sports un atpūta — brīvā laika un kultūras nozare ir vērtīga pārticības gados, bet nav dzīvībai vai drošībai kritiska. Taupības apstākļos to var finansēt ar biļetēm, sponsoriem un privāto sektoru, atbrīvojot budžetu pamatfunkcijām.'; break;
     }
 
     // 2. Ministry & institution-specific judgement
@@ -363,14 +363,14 @@
     else if (mCode === '24' || mCode === '04') { score = 70; reason = 'Valsts kontrole / KNAB — publisko līdzekļu uzraudzība'; }
     else if (mCode === '62') { score = 70; reason = 'Mērķdotācijas pašvaldībām (galvenokārt skolotāju algas)'; }
     else if (mCode === '64') { score = 48; reason = 'Pašvaldību finanšu izlīdzināšanas dotācija'; }
-    else if (mCode === '46' || mCode === '47') { score = 15; reason = 'Sabiedrisko mediju un regulatora (SEPLP / NEPLP) finansējums'; }
-    else if (mCode === '08') { score = 12; reason = 'Sabiedrības integrācijas fonda (SIF) projektu granti'; }
-    else if (instCode === '0536') { score = 13; reason = 'Valsts kultūrkapitāla fonda (VKKF) granti'; }
-    else if (instCode === '0323') { score = 22; reason = 'Lauku atbalsta dienesta (LAD) lauksaimniecības subsīdijas'; }
-    else if (instCode === '0045') { score = 19; reason = 'LIAA uzņēmējdarbības un eksporta atbalsta programmas'; }
-    else if (instCode === '0052') { score = 26; reason = 'CFLA administrētie ES fondu un Atveseļošanas fonda maksājumi'; }
+    else if (mCode === '46' || mCode === '47') { score = 15; reason = 'Sabiedrisko mediju un regulatora (SEPLP / NEPLP) finansējums — plašs sabiedrisko mediju saturs un izklaide nav kritiska valsts izdzīvošanas funkcija. Privātie mediji turpina informēt sabiedrību, bet valsts pamatziņām pietiek ar būtiski mazāku apjomu.'; }
+    else if (mCode === '08') { score = 12; reason = 'Sabiedrības integrācijas fonda (SIF) projektu granti — nevalstisko projektu konkursi un kampaņas nav obligāta pamatfunkcija. Bez šiem grantiem valsts drošība, medicīna, skolas un pensijas nekādi necieš, un biedrības var piesaistīt ziedojumus.'; }
+    else if (instCode === '0536') { score = 13; reason = 'Valsts kultūrkapitāla fonda (VKKF) granti — projektu konkursi un radošās stipendijas ir atbalsts, bez kura valsts pamatpakalpojumi neapstājas. Taupības režīmā jaunus grantus var apturēt un radošo nozari balstīt uz biļešu ieņēmumiem un mecenātiem.'; }
+    else if (instCode === '0323') { score = 22; reason = 'Lauku atbalsta dienesta (LAD) lauksaimniecības subsīdijas — nozares maksājumi un atbalsta shēmas uzņēmējiem. Pamatfunkciju saglabāšanai valsts var atteikties no papildu nacionālajām subsīdijām, ļaujot nozarei strādāt tirgus apstākļos.'; }
+    else if (instCode === '0045') { score = 19; reason = 'LIAA uzņēmējdarbības, tūrisma un eksporta atbalsta programmas — komerciāla mārketinga, izstāžu un biznesa konsultāciju dotēšana. Uzņēmumi paši spēj tirgoties un piesaistīt klientus bez valsts aģentūru starpniecības.'; }
+    else if (instCode === '0052') { score = 26; reason = 'CFLA administrētie projektu un attīstības maksājumi — jauni attīstības un pārbūves projekti ir atliekami vai pārskatāmi, neietekmējot iedzīvotāju šodienas drošību, veselību vai pamatpakalpojumus.'; }
     else if (mCode === '02' || mCode === '01' || mCode === '03') { score = 41; reason = 'Augstāko valsts varas institūciju un kanceleju uzturēšana'; }
-    else if (mCode === '20') { score = 28; reason = 'Klimata un enerģētikas atbalsta shēmas un projekti'; }
+    else if (mCode === '20') { score = 28; reason = 'Klimata un enerģētikas atbalsta shēmas un projekti — atbalsta programmas un pētījumi, kurus krīzes vai taupības apstākļos var pārcelt uz vēlāku laiku bez tūlītēja riska energoapgādei vai drošībai.'; }
 
     // 3. EKK 4 & EKK 7 fine-grained economic judgement
     if (e4Code === '4000') {
@@ -395,7 +395,7 @@
       reason = 'Obligātās iemaksas ES budžetā (pārskatāmas tikai ES līmenī)';
     } else if (e4Code === '7700') {
       score -= 24;
-      reason = 'Starptautiskās sadarbības ziedojumi un brīvprātīgās iemaksas';
+      reason = 'Starptautiskās sadarbības ziedojumi un brīvprātīgās iemaksas — maksājumi ārvalstu programmām un asociācijām nesniedz tiešu labumu vietējiem iedzīvotājiem. Taupības gadījumā tos var apturēt bez jebkādām sekām valsts pamatfunkcijām.';
     } else if (e4Code === '3000') {
       if (mCode === '29') {
         score = Math.max(score, 89);
@@ -405,7 +405,7 @@
         reason = 'Sabiedriskā transporta dotācijas komersantiem (iespējama maršrutu optimizācija)';
       } else {
         score -= 16;
-        reason = 'Subsīdijas un dotācijas komersantiem, biedrībām vai nozarēm';
+        reason = 'Subsīdijas un dotācijas komersantiem, biedrībām vai nozarēm — tieša nodokļu naudas pārdale ārpus valsts pamatpienākumiem. Privātais sektors un biedrības var darboties par saviem vai sponsoru līdzekļiem; bez šīm dotācijām valsts pamatpakalpojumi necieš.';
       }
     } else if (e4Code === '5000' || e4Code === '9580' || e4Code === '9590' || e4Code === '9710' || e4Code === '9720') {
       if (mCode === '10' || fullText.includes('robežas')) {
@@ -416,28 +416,35 @@
         reason = 'Veselības nozares kapitālieguldījumi — daļu var pārcelt uz vēlāku laiku';
       } else {
         score -= 18;
-        reason = 'Jauna būvniecība un kapitālieguldījumi — taupības režīmā atliekami';
+        reason = 'Jauna būvniecība un kapitālieguldījumi — jauni būvobjekti un pārbūves nav vitāli nepieciešami šodienas izdzīvošanai un ir atliekami uz vēlākiem gadiem. Esošā infrastruktūra turpina darboties ar ikdienas uzturēšanu.';
       }
     }
 
     // Specific EKK7 operational & overhead codes
-    if (e7Code === '2520') { score = 1; reason = 'Sankcijas un soda maksājumi — pilnībā novēršami tēriņi'; }
-    else if (e7Code === '2231' || e7Code === '2314') { score = Math.min(score, 5); reason = 'Sabiedrisko aktivitāšu, reprezentācijas un pasākumu izdevumi'; }
-    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') {
+    if (e7Code === '2520') {
+      score = 1;
+      reason = 'Sankcijas un soda maksājumi — tieša valsts naudas izšķērdēšana administratīvu kļūdu, nokavējumu vai zaudētu tiesvedību dēļ. Šie izdevumi nerada nekādu labumu sabiedrībai, un bez tiem pilnībā var iztikt ar stingrāku līgumu un termiņu uzraudzību.';
+    } else if (e7Code === '2231' || e7Code === '2314') {
+      score = Math.min(score, 5);
+      reason = 'Sabiedrisko aktivitāšu, reprezentācijas un pasākumu izdevumi — dāvanas, svinības, reklāmas kampaņas un tēla veidošana nav valsts pamatfunkcija. Bez šiem tēriņiem neviena valsts iestāde nepārtrauc darbu.';
+    } else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') {
       score = Math.min(score - 24, mCode === '11' || mCode === '10' ? 42 : 9);
-      reason = 'Komandējumi, dienas naudas un darba braucieni';
+      reason = 'Komandējumi, dienas naudas un darba braucieni — sanāksmes, konferences un pieredzes apmaiņas gandrīz pilnībā aizstājamas ar bezmaksas videozvaniem. Valsts pārvalde var pilnvērtīgi strādāt bez lielākās daļas šo braucienu.';
     } else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
       if (mCode === '10' || mCode === '14' || mCode === '29') score -= 8;
-      else { score -= 22; reason = 'Administratīvās piemaksas, prēmijas un papildu atlīdzība'; }
+      else {
+        score -= 22;
+        reason = 'Administratīvās piemaksas, prēmijas un naudas balvas — papildu bonusi virs pamatalgas nav nepieciešami darba pienākumu veikšanai. Saglabājot pamatalgas, bet atsakoties no prēmijām, valsts pakalpojumi iedzīvotājiem necieš.';
+      }
     } else if (e7Code === '2235' || e7Code === '2239' || e7Code === '2311' || e7Code === '2312' || e7Code === '2400') {
       score -= 18;
-      reason = 'Mācību, konsultāciju, biroja preču, inventāra vai periodikas tēriņi';
+      reason = 'Mācību, konsultāciju, biroja preču, inventāra vai periodikas tēriņi — ārējie pētījumi, semināri un biroja komforta atjaunošana nav kritiski. Iestādes var strādāt ar esošo inventāru un saviem speciālistiem, šos iepirkumus iesaldējot.';
     } else if (e7Code === '2246') {
       score = Math.max(score, 54);
       reason = 'Autoceļu un ielu uzturēšana — kritiska uzturēšana, bet apjomu var pielāgot';
     } else if (e7Code === '2250') {
       score -= 11;
-      reason = 'IT pakalpojumi un sistēmu izstrāde (iespējama konsolidācija)';
+      reason = 'IT pakalpojumi un sistēmu izstrāde — esošās sistēmas var uzturēt minimālā režīmā, atliekot jaunas dārgas izstrādes un portālus uz vēlāku laiku.';
     } else if (e7Code === '2221' || e7Code === '2222' || e7Code === '2223' || e7Code === '2322') {
       if (mCode === '10' || mCode === '14' || mCode === '29') score = Math.min(96, score + 5);
     }
@@ -445,15 +452,18 @@
     // Specific megaprojects & EU funds
     if (fullText.includes('rail baltica')) {
       score = 10;
-      reason = 'Rail Baltica megaprojekts — milzīgs kapitālieguldījums, ko iespējams apturēt vai pārskatīt';
+      reason = 'Rail Baltica megaprojekts — miljardiem dārgs kapitālieguldījums ar milzīgu sadārdzinājumu, kas šodien nenodrošina nevienu pamatpakalpojumu. Esošā dzelzceļa, autoceļu un aviosatiksmes infrastruktūra ļauj pārvietoties, tāpēc projektu var apturēt vai radikāli pārvērtēt.';
     } else if (isProj && mCode !== '10' && mCode !== '29' && !fullText.includes('robežas')) {
       score -= 8;
       if (fullText.includes('atveseļošan') || fullText.includes('anm')) {
-        reason = 'ES / Atveseļošanas fonda projektu finansējums — iespējams pārdalīt prioritātes';
+        reason = 'ES / Atveseļošanas fonda projektu finansējums — attīstības un reformu projekti nav tūlītēja izdzīvošanas funkcija, un to prioritātes iespējams pārdalīt vai atlikt.';
       }
     }
 
     score = Math.max(1, Math.min(99, Math.round(score)));
+    if (score <= 30 && reason.length < 95) {
+      reason += ' — šī pozīcija nav kritiska valsts drošībai, veselībai, pensijām vai izglītībai, tāpēc taupības režīmā to var samazināt vai atlikt bez tieša apdraudējuma iedzīvotājiem.';
+    }
     return { score, reason };
   }
 
@@ -2143,37 +2153,49 @@
   function renderUrgentInspector() {
     const T = state.tree;
     if (!T || !state.cutSpotlight) return;
+    const isUrgent = state.cutTierFilter === 'urgent';
     const list = state.cutSpotlight.sorted.slice();
-    if (state.urgentSort === 'name') {
+    if (state.urgentSort === 'score' && !isUrgent) {
+      list.sort((a, b) => (a.cutScore - b.cutScore) || (b.value - a.value));
+    } else if (state.urgentSort === 'name') {
       list.sort((a, b) => a.name.localeCompare(b.name, 'lv') || (b.value - a.value));
     } else {
       list.sort((a, b) => b.value - a.value);
     }
-    const totalUrgent = list.reduce((acc, n) => acc + n.value, 0);
+    const totalBand = list.reduce((acc, n) => acc + n.value, 0);
 
-    document.getElementById('inspKind').textContent = 'Griezt nekavējoties';
-    document.getElementById('inspCode').textContent = '1/100';
-    document.getElementById('inspTitle').textContent = 'Vietas, kuras jāgriež pirmās (1/100)';
+    document.getElementById('inspKind').textContent = isUrgent ? 'Nekavējoties' : 'Griezt vispirms';
+    document.getElementById('inspCode').textContent = isUrgent ? '1/100' : '2–30/100';
+    document.getElementById('inspTitle').textContent = isUrgent
+      ? 'Nekavējoties griežamās pozīcijas (1/100)'
+      : 'Griezt vispirms (2–30/100)';
+
+    const summaryExplain = isUrgent
+      ? 'Šīs ir viszemākās prioritātes pozīcijas (1/100): sankcijas un sodi, prēmijas un piemaksas administrācijā, neobligātas dotācijas komersantiem, biedrībām un pasākumiem, kā arī komandējumi un pārvaldes liekie tēriņi. Tās neietekmē valsts drošību, veselības aprūpi, pensijas vai skolas — bez šiem izdevumiem valsts var iztikt nekavējoties.'
+      : 'Šajā grupā (2–30/100) apkopoti atliekami un tirgū vai privāti finansējami valsts tēriņi: Rail Baltica megaprojekts, nozaru subsīdijas un granti (LIAA, SIF, VKKF, LAD), sabiedrisko mediju un kultūras/sporta pasākumu paplašināts finansējums, konsultācijas, reprezentācija un jauna būvniecība ārpus aizsardzības un medicīnas. Bez tiem var iztikt, jo valsts pamatfunkcijas turpina darboties.';
 
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
 
     body.innerHTML = `
-      <div class="stat-card" style="border-color:rgba(255,46,76,0.6);background:rgba(220,38,38,0.10)">
-        <div class="stat-big mono" style="color:#ff4d6d">${fmtEur(totalUrgent)}</div>
+      <div class="stat-card" style="border-color:${isUrgent ? 'rgba(185,28,28,0.65)' : 'rgba(239,68,68,0.55)'};background:rgba(220,38,38,0.08)">
+        <div class="stat-big mono" style="color:${isUrgent ? '#f87171' : '#ef4444'}">${fmtEur(totalBand)}</div>
         <div class="stat-subrow">
-          <span><strong>${fmtPct(totalUrgent, T.root.value)}</strong> no skata</span>
-          <span><strong>${list.length}</strong> izceltās pozīcijas (tikai 1/100)</span>
+          <span><strong>${fmtPct(totalBand, T.root.value)}</strong> no skata</span>
+          <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '2–30/100'})</span>
         </div>
       </div>
 
-      <div class="action-row">
-        <button id="btnUrgSortVal" class="${state.urgentSort !== 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
-        <button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>
+      <div class="stat-card" style="font-size:11.5px;color:var(--text-dim);line-height:1.52">
+        <div class="section-title" style="margin-bottom:5px"><span>Kāpēc griezt vispirms un kāpēc bez tā var iztikt</span></div>
+        ${escHtml(summaryExplain)}
       </div>
 
-      <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45">
-        Diagrammā atlasīti tikai <strong>1/100</strong> zari. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
+      <div class="action-row">
+        <button id="btnUrgSortVal" class="${state.urgentSort === 'value' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
+        ${!isUrgent
+          ? `<button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc vērtējuma (2→30)</button>`
+          : `<button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>`}
       </div>
 
       <div class="child-list">
@@ -2183,24 +2205,27 @@
           while (p && p.col > 0) { ancestors.unshift(trunc(p.name, 26)); p = p.parent; }
           const person = getNodePersonLine(n);
           return `
-            <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.38)">
+            <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.34)">
               <div class="child-row-top">
-                <div class="child-name"><span class="urgent-score-pill mono">1/100</span>${escHtml(n.name)}</div>
-                <div class="child-val mono" style="color:#ff6b81">${fmtEur(n.value)}</div>
+                <div class="child-name"><span class="urgent-score-pill mono" style="background:${n.cutColor || '#dc2626'}">${Math.round(n.cutScore)}/100</span>${escHtml(n.name)}</div>
+                <div class="child-val mono" style="color:#f87171">${fmtEur(n.value)}</div>
               </div>
               <div class="child-sub">
-                <span>${escHtml(ancestors.join(' › '))}</span>
+                <span>${escHtml(ancestors.join(' › '))}${person ? ' · ' + escHtml(trunc(person, 26)) : ''}</span>
               </div>
-              <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.35">${escHtml(n.cutReason)}${person ? ' · ' + escHtml(trunc(person, 28)) : ''}</div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:5px;line-height:1.45;padding-top:5px;border-top:1px solid var(--border)">${escHtml(n.cutReason)}</div>
             </div>`;
         }).join('')}
-        ${list.length === 0 ? `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šajā griezumā nav pozīciju ar vērtējumu 1/100.</div>` : ''}
+        ${list.length === 0 ? `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šajā griezumā nav pozīciju šajā grupā.</div>` : ''}
         ${list.length > 150 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${list.length - 150} pozīcijas</div>` : ''}
       </div>
     `;
 
     document.getElementById('btnUrgSortVal').onclick = () => { state.urgentSort = 'value'; renderUrgentInspector(); };
-    document.getElementById('btnUrgSortName').onclick = () => { state.urgentSort = 'name'; renderUrgentInspector(); };
+    const sBtn = document.getElementById('btnUrgSortScore');
+    if (sBtn) sBtn.onclick = () => { state.urgentSort = 'score'; renderUrgentInspector(); };
+    const nBtn = document.getElementById('btnUrgSortName');
+    if (nBtn) nBtn.onclick = () => { state.urgentSort = 'name'; renderUrgentInspector(); };
     body.querySelectorAll('[data-uidx]').forEach(el => {
       const target = list[+el.dataset.uidx];
       el.onclick = () => {
@@ -2277,7 +2302,7 @@
       drawCanvas();
     }
 
-    if (state.cutScenario && state.cutTierFilter === 'urgent') {
+    if (state.cutScenario && (state.cutTierFilter === 'urgent' || state.cutTierFilter === 0)) {
       renderUrgentInspector();
       if (!isMobile) {
         document.getElementById('inspector').classList.remove('collapsed');
@@ -2380,7 +2405,7 @@
         state.cutTierFilter = (state.cutTierFilter === tier) ? null : tier;
         computeCutSpotlight();
         syncCutUiState();
-        if (state.cutTierFilter === 'urgent') {
+        if (state.cutTierFilter === 'urgent' || state.cutTierFilter === 0) {
           renderUrgentInspector();
           if (window.innerWidth > 780) {
             document.getElementById('inspector').classList.remove('collapsed');

@@ -304,15 +304,15 @@
       case '05': score = 72; reason = 'Atkritumu, notekūdeņu un vides apsaimniekošana'; break;
       case '06': score = 60; reason = 'Komunālā saimniecība, ūdensapgāde, apgaismojums un teritorijas'; break;
       case '04': score = 52; reason = 'Ielas, ceļi, sabiedriskais transports un saimnieciskā darbība'; break;
-      case '01': score = 34; reason = 'Domes vadība, administrācija un vispārējie dienesti'; break;
-      case '08': score = 20; reason = 'Kultūra, sports, pasākumi un atpūta — krīzē samazināms vispirms'; break;
+      case '01': score = 34; reason = 'Domes vadība, administrācija un vispārējie dienesti — liela daļa birokrātijas un pārvaldes komforta tēriņu nav nepieciešami iedzīvotāju pamatpakalpojumu nodrošināšanai.'; break;
+      case '08': score = 20; reason = 'Kultūra, sports, pasākumi un atpūta — patīkama brīvā laika ekstra, bet ne pamatvajadzība. Bez pašvaldības dotētiem pasākumiem skolas, drošība un komunālie pakalpojumi neapstājas, un brīvo laiku var finansēt ar biļetēm vai sponsoriem.'; break;
     }
 
     // 2. COFOG 5-digit subfunction precision
     if (cLCode === '01.700') { score = 97; reason = 'Pašvaldības aizņēmumu procentu maksājumi — neizpilde apdraudētu finanšu stabilitāti'; }
     else if (cLCode === '01.830') { score = 64; reason = 'Likuma noteiktās iemaksas PFIF izlīdzināšanas fondā un starppašvaldību norēķini'; }
-    else if (cLCode === '01.100') { score = 24; reason = 'Domes deputātu, vadības un finanšu administrēšanas izdevumi'; }
-    else if (cLCode === '01.300') { score = 30; reason = 'Vispārējie administratīvie, personāla un plānošanas pakalpojumi'; }
+    else if (cLCode === '01.100') { score = 24; reason = 'Domes deputātu, vadības un finanšu administrēšanas izdevumi — pārvaldes aparāts pats nesniedz tiešu pakalpojumu iedzīvotājam. Samazinot komisijas, štatus un administratīvās ekstras, pašvaldības pamatdarbs necieš.'; }
+    else if (cLCode === '01.300') { score = 30; reason = 'Vispārējie administratīvie, personāla un plānošanas pakalpojumi — iekšējā birokrātija un atbalsta tēriņi, kurus krīzē var krasi saspiest bez tiešas ietekmes uz skolu, ielu vai sociālā dienesta darbu.'; }
     else if (cLCode === '03.100' || cLCode === '03.200') { score = 90; reason = 'Pašvaldības policija un ugunsdrošība — iedzīvotāju drošība 24/7'; }
     else if (cLCode === '09.100' || cLCode === '09.211' || cLCode === '09.219') { score = 85; reason = 'Bērnudārzi, sākumskolas un vidusskolas — obligātā pamatfunkcija'; }
     else if (cLCode === '09.620' || cLCode === '09.610') { score = 88; reason = 'Skolēnu ēdināšana un skolēnu autobusi — tiešs atbalsts bērniem un ģimenēm'; }
@@ -325,17 +325,17 @@
     else if (cLCode === '06.400') { score = 74; reason = 'Ielu apgaismojums — drošība tumšajā laikā (iespējama LED/grafiku optimizācija)'; }
     else if (cLCode === '06.200') { score = 36; reason = 'Teritoriju labiekārtošana un apzaļumošana — daļēji atliekama'; }
     else if (cLCode === '04.500') { score = 56; reason = 'Ielu uzturēšana un sabiedriskais transports (iespējama dotāciju un maršrutu optimizācija)'; }
-    else if (cLCode === '04.700') { score = 14; reason = 'Tūrisma mārketings un pasākumi — krīzē samazināms vispirms'; }
-    else if (cLCode === '08.100') { score = 18; reason = 'Sports un atpūtas pasākumi — iespējama būtiska samazināšana vai pārcelšana'; }
-    else if (cLCode === '08.200') { score = 26; reason = 'Kultūras nami, pasākumi un bibliotēkas — daļēji samazināms taupības režīmā'; }
-    else if (cLCode === '08.300' || cLCode === '08.400') { score = 11; reason = 'Pašvaldības informatīvie izdevumi, mediji un biedrību granti'; }
+    else if (cLCode === '04.700') { score = 14; reason = 'Tūrisma mārketings, bukleti un pasākumi — komerciāla reklāma, ko var finansēt paši viesmīlības un tūrisma uzņēmēji. Vietējo iedzīvotāju pamatvajadzībām šie tēriņi nav nepieciešami, un bez tiem pašvaldība pilnībā var iztikt.'; }
+    else if (cLCode === '08.100') { score = 18; reason = 'Sports un atpūtas pasākumi — brīvā laika aktivitāte, nevis obligāta izdzīvošanas funkcija. Sporta klubus un sacensības var uzturēt dalības maksas un sponsori, nevis visu iedzīvotāju nodokļi.'; }
+    else if (cLCode === '08.200') { score = 26; reason = 'Kultūras nami, koncerti un pasākumi — vērtīgi pārticības gados, bet taupības režīmā pasākumu apjomu var krasi samazināt vai pārnest uz biļešu ieņēmumiem. Bez dotētiem pasākumiem pilsētas pamatdzīve neapstājas.'; }
+    else if (cLCode === '08.300' || cLCode === '08.400') { score = 11; reason = 'Pašvaldības informatīvie izdevumi, avīzes un biedrību granti — dublē neatkarīgos medijus un bezmaksas mājaslapu. Svarīgus paziņojumus var publicēt digitāli par brīvu, pilnībā iztiekot bez drukas un nevalstisko organizāciju subsidēšanas.'; }
 
     if (instNameLower.includes('pansionāts')) {
       score = Math.max(score, 90);
       reason = 'Pansionāta „Madliena” ilgstošā sociālā aprūpe senioriem';
     } else if (instNameLower.includes('zilie kalni')) {
       score = Math.min(score, 24);
-      reason = 'Tūrisma un atpūtas kompleksa „Zilie kalni” uzturēšana — atpūtas joma';
+      reason = 'Atpūtas un tūrisma kompleksa „Zilie kalni” uzturēšana — atpūtas un brīvā laika objekts, kas nav vitāla pamatfunkcija. Taupības režīmā uzturēšanu var samazināt līdz minimumam vai segt no maksas pakalpojumiem.';
     }
 
     // 3. EKK4 & EKK7 economic judgement (works identically for both 2025 COFOG×EKK7 and 2026 EKK7!)
@@ -356,7 +356,7 @@
         reason = 'Jauna būvniecība vai kapitālieguldījumi — daļu var pārcelt uz vēlāku gadu';
       } else {
         score = Math.min(score - 22, 34);
-        reason = 'Jauna būvniecība, zemes/ēku iegāde un kapitālie projekti — taupības režīmā atliekami';
+        reason = 'Jauna būvniecība, zemes/ēku iegāde un kapitālie projekti — šie darbi nav kritiski šodienas izdzīvošanai un ir atliekami uz vēlākiem gadiem. Esošās ielas un ēkas turpina darboties ar ikdienas uzturēšanu, tāpēc jaunas būves var pagaidīt.';
       }
     } else if (e4Code === '3000') {
       if (cLCode === '04.500') {
@@ -366,26 +366,35 @@
         score = Math.max(score, 82);
       } else {
         score = Math.min(score - 18, 28);
-        reason = 'Subsīdijas un dotācijas kapitālsabiedrībām, biedrībām un pasākumiem';
+        reason = 'Subsīdijas un dotācijas kapitālsabiedrībām, biedrībām un pasākumiem — tieša naudas pārdale ārpus pašvaldības pamatpienākumiem. Komersantiem jāstrādā tirgus apstākļos, bet biedrībām jāpiesaista biedru naudas un ziedojumi; bez šīm dotācijām iedzīvotāju pamatpakalpojumi necieš.';
       }
     } else if (e4Code === '1.4.') {
       score = Math.min(score, 18);
-      reason = 'Starptautiskās organizācijas un dalības maksas';
+      reason = 'Dalības maksas starptautiskās organizācijās un sadraudzības projektos — simboliski izdevumi, kas nesniedz tiešu ikdienas labumu novada vai pilsētas iedzīvotājiem. No tiem var atteikties uzreiz bez jebkādām sekām pamatpakalpojumiem.';
     }
 
     // Specific EKK7 operational lines
-    if (e7Code === '2520') { score = 1; reason = 'Sankcijas, līgumsodi un zaudējumu atlīdzība — pilnībā novēršami tēriņi'; }
-    else if (e7Code === '2231' || e7Code === '2314') { score = Math.min(score, 5); reason = 'Sabiedriskie pasākumi, reklāma, svētki un reprezentācija'; }
-    else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') { score = Math.min(score - 28, 8); reason = 'Komandējumi, ārzemju braucieni un dienas naudas'; }
-    else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
+    if (e7Code === '2520') {
+      score = 1;
+      reason = 'Sankcijas, līgumsodi un zaudējumu atlīdzība — tieša naudas izšķērdēšana administratīvu kļūdu, nokavējumu vai zaudētu tiesvedību dēļ. Šie tēriņi nerada nekādu labumu iedzīvotājiem, bez tiem var un vajag pilnībā iztikt ar stingrāku termiņu un līgumu kontroli.';
+    } else if (e7Code === '2231' || e7Code === '2314') {
+      score = Math.min(score, 5);
+      reason = 'Sabiedriskie pasākumi, reklāma, svētki un reprezentācijas izdevumi — tēla veidošana, suvenīri un svinības nav pamatvajadzība. Bez reprezentācijas un reklāmas kampaņām pilsētas pamatfunkcijas darbojas tieši tāpat, tāpēc taupības režīmā tie jāgriež vieni no pirmajiem.';
+    } else if (e7Code === '2111' || e7Code === '2121' || e7Code === '2122') {
+      score = Math.min(score - 28, 8);
+      reason = 'Komandējumi, ārzemju braucieni un dienas naudas — konferences un pieredzes apmaiņas braucieni mūsdienās gandrīz pilnībā aizstājami ar bezmaksas videozvaniem. Pašvaldības darbs iedzīvotājiem neapstājas, ja darba braucienus pilnībā aptur.';
+    } else if (e7Code.startsWith('114') || e7Code.startsWith('115')) {
       if (c1Code2 === '09' || c1Code2 === '03' || c1Code2 === '10') score -= 12;
-      else { score = Math.min(score - 24, 19); reason = 'Prēmijas, naudas balvas un administratīvās piemaksas'; }
+      else {
+        score = Math.min(score - 24, 19);
+        reason = 'Prēmijas, naudas balvas un administratīvās piemaksas — papildu bonusi virs pamatalgas nav nepieciešami darba pienākumu veikšanai. Saglabājot pamatalgas, bet pilnībā apturot prēmijas un piemaksas, neviens pakalpojums iedzīvotājiem netiek zaudēts.';
+      }
     } else if (e7Code === '2235' || e7Code === '2239' || e7Code === '2311' || e7Code === '2312' || e7Code === '2400') {
       score -= 20;
-      reason = 'Konsultācijas, mācības, biroja preces, periodika vai inventāra iegāde';
+      reason = 'Ārpakalpojumu konsultācijas, semināri, biroja preces, periodika vai inventāra atjaunošana — tipiski biroja komforta izdevumi. Iestādes var iztikt ar esošo tehniku, mēbelēm un saviem darbiniekiem, šos tēriņus iesaldējot bez kaitējuma iedzīvotājiem.';
     } else if (e7Code === '2250') {
       score -= 12;
-      reason = 'IT pakalpojumi un sistēmu izstrāde (iespējama iepirkumu optimizācija)';
+      reason = 'IT pakalpojumi un jaunu sistēmu izstrāde — esošās programmas var uzturēt minimālā režīmā, atliekot jaunus portālus un dārgas pārstrādes uz vēlāku laiku.';
     } else if (e7Code === '2221' || e7Code === '2222' || e7Code === '2223') {
       score = Math.min(94, Math.max(score + 6, 76));
       reason = 'Siltumenerģija, elektroenerģija un ūdens komunālie maksājumi ēkām';
@@ -398,6 +407,9 @@
     }
 
     score = Math.max(1, Math.min(99, Math.round(score)));
+    if (score <= 30 && reason.length < 95) {
+      reason += ' — šī pozīcija nav saistīta ar dzīvību, drošību vai obligātajām pamatvajadzībām, tāpēc taupības režīmā to var samazināt vai atlikt bez tūlītēja kaitējuma iedzīvotājiem.';
+    }
     return { score, reason };
   }
 
@@ -2152,41 +2164,53 @@
     rebuildAndRender(true);
   }
 
-  // ---- URGENT CUTS (1/100 ONLY) SPOTLIGHT INSPECTOR ----
+  // ---- CUT BAND EXPLANATION INSPECTOR (NEKAVĒJOTIES 1/100 & GRIEZT VISPIRMS 2-30/100) ----
   function renderUrgentInspector() {
     const T = state.tree;
     if (!T || !state.cutSpotlight) return;
+    const isUrgent = state.cutTierFilter === 'urgent';
     const list = state.cutSpotlight.sorted.slice();
-    if (state.urgentSort === 'name') {
+    if (state.urgentSort === 'score' && !isUrgent) {
+      list.sort((a, b) => (a.cutScore - b.cutScore) || (b.value - a.value));
+    } else if (state.urgentSort === 'name') {
       list.sort((a, b) => a.name.localeCompare(b.name, 'lv') || (b.value - a.value));
     } else {
       list.sort((a, b) => b.value - a.value);
     }
-    const totalUrgent = list.reduce((acc, n) => acc + n.value, 0);
+    const totalBand = list.reduce((acc, n) => acc + n.value, 0);
 
-    document.getElementById('inspKind').textContent = 'Griezt nekavējoties';
-    document.getElementById('inspCode').textContent = '1/100';
-    document.getElementById('inspTitle').textContent = 'Vietas, kuras jāgriež pirmās (1/100)';
+    document.getElementById('inspKind').textContent = isUrgent ? 'Nekavējoties' : 'Griezt vispirms';
+    document.getElementById('inspCode').textContent = isUrgent ? '1/100' : '2–30/100';
+    document.getElementById('inspTitle').textContent = isUrgent
+      ? 'Nekavējoties griežamās pozīcijas (1/100)'
+      : 'Griezt vispirms (2–30/100)';
+
+    const summaryExplain = isUrgent
+      ? 'Šīs ir viszemākās prioritātes pozīcijas (1/100): līgumsodi un sankcijas, prēmijas/naudas balvas administrācijā, tiešas dotācijas sporta/atpūtas komersantiem un biedrībām, kā arī komandējumi un citi pārvaldes liekie tēriņi. Tās nekādi neietekmē iedzīvotāju drošību, skolas, bērnudārzus, sociālo palīdzību vai komunālos pakalpojumus — bez šiem izdevumiem pašvaldība var iztikt uzreiz un bez zaudējumiem pamatfunkcijās.'
+      : 'Šajā grupā (2–30/100) ir neobligāti vai atliekami pašvaldības izdevumi: reprezentācija un pasākumi, tūrisma un mediju reklāma, kultūras un sporta pasākumu dotācijas, konsultācijas, biroja inventāra atjaunošana, pārvaldes aparāta izmaksas un jaunas būvniecības projekti, kas nav kritiski šodienai. Bez tiem var iztikt, jo pilsētas un novada pamatdzīve (ūdens, siltums, policija, skolas, sociālais tīkls) turpina darboties, kamēr ekstras var segt dalības maksas, biļetes vai atlikt uz labākiem gadiem.';
 
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
 
     body.innerHTML = `
-      <div class="stat-card" style="border-color:rgba(255,46,76,0.6);background:rgba(220,38,38,0.10)">
-        <div class="stat-big mono" style="color:#ff4d6d">${fmtEur(totalUrgent)}</div>
+      <div class="stat-card" style="border-color:${isUrgent ? 'rgba(185,28,28,0.65)' : 'rgba(239,68,68,0.55)'};background:rgba(220,38,38,0.08)">
+        <div class="stat-big mono" style="color:${isUrgent ? '#f87171' : '#ef4444'}">${fmtEur(totalBand)}</div>
         <div class="stat-subrow">
-          <span><strong>${fmtPct(totalUrgent, T.root.value)}</strong> no skata</span>
-          <span><strong>${list.length}</strong> izceltās pozīcijas (tikai 1/100)</span>
+          <span><strong>${fmtPct(totalBand, T.root.value)}</strong> no skata</span>
+          <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '2–30/100'})</span>
         </div>
       </div>
 
-      <div class="action-row">
-        <button id="btnUrgSortVal" class="${state.urgentSort !== 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
-        <button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>
+      <div class="stat-card" style="font-size:11.5px;color:var(--text-dim);line-height:1.52">
+        <div class="section-title" style="margin-bottom:5px"><span>Kāpēc griezt vispirms un kāpēc bez tā var iztikt</span></div>
+        ${escHtml(summaryExplain)}
       </div>
 
-      <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45">
-        Diagrammā atlasīti tikai <strong>1/100</strong> zari. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
+      <div class="action-row">
+        <button id="btnUrgSortVal" class="${state.urgentSort === 'value' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
+        ${!isUrgent
+          ? `<button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc vērtējuma (2→30)</button>`
+          : `<button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>`}
       </div>
 
       <div class="child-list">
@@ -2196,24 +2220,27 @@
           while (p && p.col > 0) { ancestors.unshift(trunc(p.shortName || p.name, 26)); p = p.parent; }
           const person = getNodePersonLine(n);
           return `
-            <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.38)">
+            <div class="child-row" data-uidx="${idx}" style="border-color:rgba(239,68,68,0.34)">
               <div class="child-row-top">
-                <div class="child-name"><span class="urgent-score-pill mono">1/100</span>${escHtml(n.name)}</div>
-                <div class="child-val mono" style="color:#ff6b81">${fmtEur(n.value)}</div>
+                <div class="child-name"><span class="urgent-score-pill mono" style="background:${n.cutColor || '#dc2626'}">${Math.round(n.cutScore)}/100</span>${escHtml(n.name)}</div>
+                <div class="child-val mono" style="color:#f87171">${fmtEur(n.value)}</div>
               </div>
               <div class="child-sub">
-                <span>${escHtml(ancestors.join(' › '))}</span>
+                <span>${escHtml(ancestors.join(' › '))}${person ? ' · ' + escHtml(trunc(person, 26)) : ''}</span>
               </div>
-              <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.35">${escHtml(n.cutReason)}${person ? ' · ' + escHtml(trunc(person, 28)) : ''}</div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:5px;line-height:1.45;padding-top:5px;border-top:1px solid var(--border)">${escHtml(n.cutReason)}</div>
             </div>`;
         }).join('')}
-        ${list.length === 0 ? `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šajā griezumā nav pozīciju ar vērtējumu 1/100.</div>` : ''}
+        ${list.length === 0 ? `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šajā griezumā nav pozīciju šajā grupā.</div>` : ''}
         ${list.length > 150 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${list.length - 150} pozīcijas</div>` : ''}
       </div>
     `;
 
     document.getElementById('btnUrgSortVal').onclick = () => { state.urgentSort = 'value'; renderUrgentInspector(); };
-    document.getElementById('btnUrgSortName').onclick = () => { state.urgentSort = 'name'; renderUrgentInspector(); };
+    const sBtn = document.getElementById('btnUrgSortScore');
+    if (sBtn) sBtn.onclick = () => { state.urgentSort = 'score'; renderUrgentInspector(); };
+    const nBtn = document.getElementById('btnUrgSortName');
+    if (nBtn) nBtn.onclick = () => { state.urgentSort = 'name'; renderUrgentInspector(); };
     body.querySelectorAll('[data-uidx]').forEach(el => {
       const target = list[+el.dataset.uidx];
       el.onclick = () => {
@@ -2281,7 +2308,7 @@
       drawCanvas();
     }
 
-    if (state.cutScenario && state.cutTierFilter === 'urgent') {
+    if (state.cutScenario && (state.cutTierFilter === 'urgent' || state.cutTierFilter === 0)) {
       renderUrgentInspector();
       if (!isMobile) {
         document.getElementById('inspector').classList.remove('collapsed');
@@ -2389,7 +2416,7 @@
         state.cutTierFilter = (state.cutTierFilter === tier) ? null : tier;
         computeCutSpotlight();
         syncCutUiState();
-        if (state.cutTierFilter === 'urgent') {
+        if (state.cutTierFilter === 'urgent' || state.cutTierFilter === 0) {
           renderUrgentInspector();
           if (window.innerWidth > 780) {
             document.getElementById('inspector').classList.remove('collapsed');

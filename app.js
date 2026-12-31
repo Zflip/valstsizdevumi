@@ -725,7 +725,7 @@
       if (rootNode.value > revTotal) {
         deficitCents = rootNode.value - revTotal;
         addRevPath(
-          'DEFICIT', 'Budžeta deficīts (valsts aizņēmumi)', '#d97706',
+          'DEFICIT', 'Budžeta deficīts (valsts aizņēmumi)', '#8c1d28',
           'DEF', 'Valsts parāda aizņēmumi un kases finansējums',
           'DEF', 'Valsts parāda vērtspapīri, aizņēmumi un kases atlikumi',
           'DEF', 'Valsts budžeta deficīta segšana (Valsts kases aizņēmumi / kases līdzekļi)',
@@ -2062,7 +2062,7 @@
         <div class="stat-card">
           <div class="section-title"><span>Ieņēmumi — no kurienes nāk nauda (${state.year})</span></div>
           <div class="stat-subrow"><span>Ieņēmumi kopā</span><strong class="mono" style="color:#10b981">${fmtEur(T.revTotal)}</strong></div>
-          ${T.deficitCents > 0 ? `<div class="stat-subrow"><span>Budžeta deficīts (aizņēmumi)</span><strong class="mono" style="color:#f59e0b">${fmtEur(T.deficitCents)}</strong></div>` : ''}
+          ${T.deficitCents > 0 ? `<div class="stat-subrow"><span>Budžeta deficīts (aizņēmumi)</span><strong class="mono" style="color:#c93b47">${fmtEur(T.deficitCents)}</strong></div>` : ''}
           ${T.surplusCents > 0 ? `<div class="stat-subrow"><span>Budžeta pārpalikums / uzkrājums</span><strong class="mono" style="color:#10b981">${fmtEur(T.surplusCents)}</strong></div>` : ''}
           <div class="child-list" style="margin-top:8px">
             ${revList.map((rc, ridx) => {
@@ -2071,7 +2071,7 @@
                 <div class="child-row" data-ridx="${ridx}">
                   <div class="child-row-top">
                     <div class="child-name">${escHtml(rc.name)}</div>
-                    <div class="child-val mono" style="color:#10b981">${fmtEur(rc.value)}</div>
+                    <div class="child-val mono" style="color:${rc.revL1Code === 'DEFICIT' ? '#c93b47' : '#10b981'}">${fmtEur(rc.value)}</div>
                   </div>
                   <div class="child-sub">
                     <span>${rc.children.length} ${rc.children.length === 1 ? 'kategorija' : 'kategorijas'}</span>

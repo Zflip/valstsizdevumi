@@ -2192,10 +2192,6 @@
       ? 'Nekavējoties griežamās pozīcijas (1/100)'
       : 'Griezt vispirms + Nekavējoties (1–30/100)';
 
-    const summaryExplain = isUrgent
-      ? 'Šīs ir viszemākās prioritātes pozīcijas (1/100): līgumsodi un sankcijas, prēmijas/naudas balvas administrācijā, tiešas dotācijas sporta/atpūtas komersantiem un biedrībām, kā arī komandējumi un citi pārvaldes liekie tēriņi. Tās nekādi neietekmē iedzīvotāju drošību, skolas, bērnudārzus, sociālo palīdzību vai komunālos pakalpojumus — bez šiem izdevumiem pašvaldība var iztikt uzreiz un bez zaudējumiem pamatfunkcijās.'
-      : 'Šajā grupā (1–30/100, ieskaitot Nekavējoties 1/100) ir neobligāti vai atliekami pašvaldības izdevumi: līgumsodi, prēmijas, komandējumi, reprezentācija un pasākumi, tūrisma un mediju reklāma, kultūras un sporta pasākumu dotācijas, konsultācijas, biroja inventāra atjaunošana, pārvaldes aparāta izmaksas un jaunas būvniecības projekti, kas nav kritiski šodienai. Bez tiem var iztikt, jo pilsētas un novada pamatdzīve (ūdens, siltums, policija, skolas, sociālais tīkls) turpina darboties, kamēr ekstras var segt dalības maksas, biļetes vai atlikt uz labākiem gadiem.';
-
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
 
@@ -2206,11 +2202,6 @@
           <span><strong>${fmtPct(totalBand, T.root.value)}</strong> no skata</span>
           <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '1–30/100'})</span>
         </div>
-      </div>
-
-      <div class="stat-card" style="font-size:11.5px;color:var(--text-dim);line-height:1.52">
-        <div class="section-title" style="margin-bottom:5px"><span>Kāpēc griezt vispirms un kāpēc bez tā var iztikt</span></div>
-        ${escHtml(summaryExplain)}
       </div>
 
       <div class="action-row">

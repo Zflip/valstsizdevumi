@@ -2177,10 +2177,6 @@
       ? 'Nekavējoties griežamās pozīcijas (1/100)'
       : 'Griezt vispirms + Nekavējoties (1–30/100)';
 
-    const summaryExplain = isUrgent
-      ? 'Šīs ir viszemākās prioritātes pozīcijas (1/100): sankcijas un sodi, prēmijas un piemaksas administrācijā, neobligātas dotācijas komersantiem, biedrībām un pasākumiem, kā arī komandējumi un pārvaldes liekie tēriņi. Tās neietekmē valsts drošību, veselības aprūpi, pensijas vai skolas — bez šiem izdevumiem valsts var iztikt nekavējoties.'
-      : 'Šajā grupā (1–30/100, ieskaitot Nekavējoties 1/100) apkopoti atliekami un tirgū vai privāti finansējami valsts tēriņi: sankcijas, prēmijas, komandējumi, Rail Baltica megaprojekts, nozaru subsīdijas un granti (LIAA, SIF, VKKF, LAD), sabiedrisko mediju un kultūras/sporta pasākumu paplašināts finansējums, konsultācijas, reprezentācija un jauna būvniecība ārpus aizsardzības un medicīnas. Bez tiem var iztikt, jo valsts pamatfunkcijas turpina darboties.';
-
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
 
@@ -2191,11 +2187,6 @@
           <span><strong>${fmtPct(totalBand, T.root.value)}</strong> no skata</span>
           <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '1–30/100'})</span>
         </div>
-      </div>
-
-      <div class="stat-card" style="font-size:11.5px;color:var(--text-dim);line-height:1.52">
-        <div class="section-title" style="margin-bottom:5px"><span>Kāpēc griezt vispirms un kāpēc bez tā var iztikt</span></div>
-        ${escHtml(summaryExplain)}
       </div>
 
       <div class="action-row">

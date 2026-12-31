@@ -276,10 +276,11 @@
   // ---- CONTINUOUS RED -> ORANGE -> YELLOW -> LIME -> GREEN ESSENTIALITY SPECTRUM (LAST BRANCHES ONLY) ----
   // No forced cut quota — every last branch is scored independently (0 = cut immediately .. 100 = protect)
   const GRAD_STOPS = [
-    [0,   220, 38,  38],  // #dc2626 Deep Crimson Red (cut immediately)
-    [25,  249, 115, 22],  // #f97316 Vibrant Orange (high cut priority)
-    [50,  234, 179, 8],   // #eab308 Warm Golden Yellow (review / trim)
-    [75,  132, 204, 22],  // #84cc16 Fresh Lime Green (important core)
+    [0,   185, 28,  28],  // #b91c1c Deep Crimson Red (1/100 cut immediately)
+    [22,  239, 68,  68],  // #ef4444 Vivid Red (2-30 cut first)
+    [42,  249, 115, 22],  // #f97316 Vibrant Orange (31-55 reduce)
+    [64,  234, 179, 8],   // #eab308 Warm Golden Yellow (56-78 optimize)
+    [82,  132, 204, 22],  // #84cc16 Fresh Lime Green (important core)
     [100, 22,  163, 74],  // #16a34a Deep Emerald Green (critical / protect)
   ];
 
@@ -933,8 +934,6 @@
 
     const activeNode = state.hoveredNode || state.selectedNode;
     const highlightSet = state.hoveredNode ? getLineageSet(state.hoveredNode) : null;
-    const spot = state.cutScenario && state.cutTierFilter !== null ? state.cutSpotlight : null;
-    const isUrgentSpot = spot && state.cutTierFilter === 'urgent';
     const barScreenW = Math.max(7, Math.min(26, T.nodeW * kx));
 
     // 1. DRAW RIBBONS directly in double-precision screen coordinates (zero 32-bit float jitter even at 500,000x!)
@@ -959,30 +958,22 @@
 
         const sh = ch.h * ky;
         const isHi = highlightSet ? highlightSet.has(ch) : false;
-        const isSpotLeaf = spot && isLastCol && spot.leaves.has(ch);
-        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(ch);
-        if (sh < 0.04 && !isHi && !isSpotLeaf) continue;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && ch.cutTier !== state.cutTierFilter;
+        if (sh < 0.04 && !isHi) continue;
 
-        let alpha;
-        if (highlightSet) {
-          alpha = isHi ? 0.82 : 0.04;
-        } else if (spot) {
-          if (isSpotLeaf) alpha = isUrgentSpot ? 0.90 : 0.78;
-          else if (isSpotAnc) alpha = isUrgentSpot ? 0.36 : 0.34;
-          else alpha = 0.032;
-        } else {
-          const baseA = (state.cutScenario && isLastCol) ? 0.56 : (isPanorama ? 0.36 : 0.30);
-          alpha = sh < 0.5 && !isHi ? baseA * Math.max(0.18, sh / 0.5) : baseA;
-        }
+        const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05)
+          : tierDim ? 0.04
+          : (state.cutScenario && isLastCol) ? 0.56
+          : (isPanorama ? 0.36 : 0.30);
+        const alpha = sh < 0.5 && !isHi ? baseAlpha * Math.max(0.18, sh / 0.5) : baseAlpha;
 
-        ctx.fillStyle = (isSpotLeaf && isUrgentSpot) ? '#ff1e3c' : (ch.color || p.color || '#38bdf8');
+        ctx.fillStyle = ch.color || p.color || '#38bdf8';
         ctx.globalAlpha = alpha;
 
-        const minRibH = (isSpotLeaf && isUrgentSpot) ? 2.4 : (isSpotLeaf ? 1.4 : (isHi ? 1.2 : 0.25));
         const sy0 = ch.sy0 * ky + ty;
-        const sy1 = sy0 + Math.max(sh, minRibH);
+        const sy1 = sy0 + Math.max(sh, isHi ? 1.2 : 0.25);
         const ty0 = ch.y0 * ky + ty;
-        const ty1 = ty0 + Math.max(sh, minRibH);
+        const ty1 = ty0 + Math.max(sh, isHi ? 1.2 : 0.25);
 
         ctx.beginPath();
         ctx.moveTo(sxParentRight, sy0);
@@ -1011,40 +1002,20 @@
         const sh = n.h * ky;
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const isSpotLeaf = spot && isLastCol && spot.leaves.has(n);
-        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(n);
-        const spotDim = spot && !isSpotLeaf && !isSpotAnc;
-        if (sh < 0.04 && !isSel && !isHi && !isSpotLeaf) continue;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && n.cutTier !== state.cutTierFilter;
+        if (sh < 0.04 && !isSel && !isHi) continue;
 
         const sy0 = n.y0 * ky + ty;
-        const drawH = (isSpotLeaf && isUrgentSpot) ? Math.max(sh, 4.5)
-          : isSpotLeaf ? Math.max(sh, 3.0)
-          : isSel ? Math.max(sh, 2.5)
-          : Math.max(sh, 0.25);
+        const drawH = isSel ? Math.max(sh, 2.5) : Math.max(sh, 0.25);
 
-        ctx.globalAlpha = spotDim ? 0.06
-          : isSpotLeaf ? 1
-          : isSpotAnc ? 0.90
-          : (isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18);
+        ctx.globalAlpha = tierDim ? 0.08 : (isHi ? (sh < 0.5 && !isSel ? Math.max(0.28, sh / 0.5) : 1) : 0.18);
+        ctx.fillStyle = n.color || '#38bdf8';
+        ctx.fillRect(sxBar, sy0, barScreenW, drawH);
 
-        if (isSpotLeaf && isUrgentSpot) {
-          ctx.save();
-          ctx.shadowColor = 'rgba(255, 30, 60, 0.85)';
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = '#ff1e3c';
-          ctx.fillRect(sxBar, sy0, barScreenW, drawH);
-          ctx.restore();
-          ctx.strokeStyle = isSel ? '#ffffff' : 'rgba(255, 196, 204, 0.9)';
-          ctx.lineWidth = isSel ? 2.2 : 1.1;
+        if (isSel || sh >= 4) {
+          ctx.strokeStyle = isSel ? '#ffffff' : strokeBar;
+          ctx.lineWidth = isSel ? 2 : 0.8;
           ctx.strokeRect(sxBar, sy0, barScreenW, drawH);
-        } else {
-          ctx.fillStyle = n.color || '#38bdf8';
-          ctx.fillRect(sxBar, sy0, barScreenW, drawH);
-          if (isSel || sh >= 4 || isSpotLeaf) {
-            ctx.strokeStyle = isSel ? '#ffffff' : strokeBar;
-            ctx.lineWidth = isSel ? 2 : 0.8;
-            ctx.strokeRect(sxBar, sy0, barScreenW, drawH);
-          }
         }
       }
     }
@@ -1088,38 +1059,14 @@
 
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const isSpotLeaf = spot && isLastCol && spot.leaves.has(n);
-        const isSpotAnc = spot && !isLastCol && spot.ancestors.has(n);
-        const spotDim = spot && !isSpotLeaf && !isSpotAnc;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && n.cutTier !== state.cutTierFilter;
 
-        if (spotDim && isLastCol) continue;
         // In full panorama mode, only label prominent nodes cleanly so the overview looks gallery-clean
-        const minHForLabel = (isSpotLeaf && isUrgentSpot) ? 0 : (compactCol ? 14 : 9.5);
+        const minHForLabel = compactCol ? 14 : 9.5;
         if (sh < minHForLabel && !isSel) continue;
         if (pinnedY - (compactCol ? 9 : 7) < lastDrawnBottom && !isSel) continue;
 
-        ctx.globalAlpha = spotDim ? 0.12 : (isHi ? 1 : 0.2);
-
-        if (isSpotLeaf && isUrgentSpot && sh < 46) {
-          const badgeTxt = `${Math.round(n.cutScore)}/100 · ${n.name} · ${fmtEurCompact(n.value)}`;
-          ctx.font = '700 10.5px Inter, sans-serif';
-          const fitTxt = wrapCanvasText(ctx, badgeTxt, maxLabelW - 10, 1)[0];
-          const bw = Math.min(maxLabelW, ctx.measureText(fitTxt).width + 12);
-          const bh = 18;
-          const topY = pinnedY - bh * 0.5;
-          ctx.fillStyle = isLight ? 'rgba(254, 226, 226, 0.96)' : 'rgba(69, 10, 10, 0.92)';
-          ctx.strokeStyle = '#ff2e4c';
-          ctx.lineWidth = isSel ? 1.8 : 1.1;
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(screenX - 3, topY, bw, bh, 5);
-          else ctx.rect(screenX - 3, topY, bw, bh);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = isLight ? '#991b1b' : '#fecaca';
-          ctx.fillText(fitTxt, screenX + 3, topY + 9.5);
-          lastDrawnBottom = topY + bh + 3;
-          continue;
-        }
+        ctx.globalAlpha = tierDim ? 0.12 : (isHi ? 1 : 0.2);
         // Use clean short Ministry names when columns are narrow in panorama mode
         const shortMinName = (compactCol && n.kind === 'min' && state.officials?.ministries?.[n.code]?.short)
           ? state.officials.ministries[n.code].short
@@ -2226,7 +2173,7 @@
       </div>
 
       <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45">
-        Diagrammā izcelti tikai <strong>1/100</strong> zari un to pilnais ceļš no ministrijas. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
+        Diagrammā atlasīti tikai <strong>1/100</strong> zari. Klikšķini uz jebkuras rindas, lai uzreiz piezūmētu tai klāt.
       </div>
 
       <div class="child-list">

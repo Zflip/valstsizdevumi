@@ -555,7 +555,7 @@
       kind: startOffset === 0 ? 'root' : state.drillPath[startOffset - 1].kind,
       code: startOffset === 0 ? 'LV' : state.drillPath[startOffset - 1].code,
       name: startOffset === 0
-        ? (state.year === 2025 ? 'Latvijas valsts izdevumi 2025' : 'Latvijas valsts izdevumi 2026 (Jan–Nov)')
+        ? (state.year === 2025 ? 'Latvijas valsts budžets 2025' : 'Latvijas valsts budžets 2026 (Jan–Nov)')
         : state.drillPath[startOffset - 1].name,
       color: startOffset === 0 ? '#9e3039' : state.drillPath[startOffset - 1].color,
       minCode: startOffset === 0 ? null : state.drillPath[startOffset - 1].minCode,
@@ -1681,13 +1681,13 @@
     const h = wrap.clientHeight || 700;
 
     if (T.showRev) {
-      // Frame Left Revenues (L1) -> Center State Budget -> Right Ministries (R1) right in the viewport!
-      const ky = Math.max(0.055, Math.min(0.16, (h - 90) / (T.height * 0.56)));
-      const kx = Math.max(0.32, Math.min(0.54, (w - 40) / (T.colGap * 2.55)));
+      // Symmetrically frame L1 (Revenues + labels) -> Center (State Budget) -> R1 (Ministries + labels)
+      const ky = Math.max(0.055, Math.min(0.15, (h - 90) / (T.height * 0.62)));
+      const kx = Math.max(0.24, Math.min(0.42, (w - 40) / (T.colGap * 3.25)));
       const centerBarX = T.marginLeft + T.centerCol * T.colGap;
       const target = {
         kx, ky,
-        x: w * 0.45 - centerBarX * kx,
+        x: w * 0.50 - centerBarX * kx,
         y: 54 - T.root.y0 * ky,
       };
       if (animate) animateCam(target);
@@ -2074,7 +2074,7 @@
                     <div class="child-val mono" style="color:#10b981">${fmtEur(rc.value)}</div>
                   </div>
                   <div class="child-sub">
-                    <span>${rc.children.length} kategorijas</span>
+                    <span>${rc.children.length} ${rc.children.length === 1 ? 'kategorija' : 'kategorijas'}</span>
                     <span class="mono">${fmtPct(rc.value, T.root.value)}</span>
                   </div>
                   <div class="child-bar"><div style="width:${Math.max(1, pct).toFixed(1)}%;background:${rc.color}"></div></div>

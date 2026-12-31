@@ -276,12 +276,13 @@
   // ---- CONTINUOUS RED -> ORANGE -> YELLOW -> LIME -> GREEN ESSENTIALITY SPECTRUM (LAST BRANCHES ONLY) ----
   // No forced cut quota — every last branch is scored independently (0 = cut immediately .. 100 = protect)
   const GRAD_STOPS = [
-    [0,   185, 28,  28],  // #b91c1c Deep Crimson Red (1/100 cut immediately)
-    [22,  239, 68,  68],  // #ef4444 Vivid Red (2-30 cut first)
-    [42,  249, 115, 22],  // #f97316 Vibrant Orange (31-55 reduce)
-    [64,  234, 179, 8],   // #eab308 Warm Golden Yellow (56-78 optimize)
-    [82,  132, 204, 22],  // #84cc16 Fresh Lime Green (important core)
-    [100, 22,  163, 74],  // #16a34a Deep Emerald Green (critical / protect)
+    [0,   140, 29,  40],  // #8c1d28 Deep Latvian-flag blood carmine red (1/100)
+    [15,  185, 28,  28],  // #b91c1c Deep crimson red
+    [28,  220, 38,  38],  // #dc2626 Strong vivid red (up to 30)
+    [45,  249, 115, 22],  // #f97316 Vibrant orange (31-55 reduce)
+    [65,  234, 179, 8],   // #eab308 Warm golden yellow (56-78 optimize)
+    [82,  132, 204, 22],  // #84cc16 Fresh lime green (important core)
+    [100, 22,  163, 74],  // #16a34a Deep emerald green (critical / protect)
   ];
 
   function scoreToGradientColor(score) {
@@ -836,6 +837,12 @@
     return set;
   }
 
+  function nodeMatchesCutFilter(n) {
+    if (state.cutTierFilter === null) return true;
+    if (state.cutTierFilter === 0) return n.cutTier === 'urgent' || n.cutTier === 0;
+    return n.cutTier === state.cutTierFilter;
+  }
+
   function computeCutSpotlight() {
     const T = state.tree;
     if (!T || !state.cutScenario || state.cutTierFilter === null) {
@@ -848,7 +855,7 @@
     const lastCol = T.cols[T.cols.length - 1];
     for (let i = 0; i < lastCol.length; i++) {
       const n = lastCol[i];
-      if (n.cutTier === state.cutTierFilter) {
+      if (nodeMatchesCutFilter(n)) {
         leaves.add(n);
         sorted.push(n);
         let p = n.parent;
@@ -968,7 +975,7 @@
 
         const sh = ch.h * ky;
         const isHi = highlightSet ? highlightSet.has(ch) : false;
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && ch.cutTier !== state.cutTierFilter;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && !nodeMatchesCutFilter(ch);
         if (sh < 0.04 && !isHi) continue;
 
         const baseAlpha = highlightSet ? (isHi ? 0.76 : 0.05)
@@ -1012,7 +1019,7 @@
         const sh = n.h * ky;
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && n.cutTier !== state.cutTierFilter;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && !nodeMatchesCutFilter(n);
         if (sh < 0.04 && !isSel && !isHi) continue;
 
         const sy0 = n.y0 * ky + ty;
@@ -1069,7 +1076,7 @@
 
         const isSel = activeNode === n;
         const isHi = !highlightSet || highlightSet.has(n);
-        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && n.cutTier !== state.cutTierFilter;
+        const tierDim = state.cutScenario && state.cutTierFilter !== null && isLastCol && !nodeMatchesCutFilter(n);
 
         // In full panorama mode, only label prominent nodes cleanly so the overview looks gallery-clean
         const minHForLabel = compactCol ? 14 : 9.5;
@@ -2165,24 +2172,24 @@
     const totalBand = list.reduce((acc, n) => acc + n.value, 0);
 
     document.getElementById('inspKind').textContent = isUrgent ? 'Nekavējoties' : 'Griezt vispirms';
-    document.getElementById('inspCode').textContent = isUrgent ? '1/100' : '2–30/100';
+    document.getElementById('inspCode').textContent = isUrgent ? '1/100' : '1–30/100';
     document.getElementById('inspTitle').textContent = isUrgent
       ? 'Nekavējoties griežamās pozīcijas (1/100)'
-      : 'Griezt vispirms (2–30/100)';
+      : 'Griezt vispirms + Nekavējoties (1–30/100)';
 
     const summaryExplain = isUrgent
       ? 'Šīs ir viszemākās prioritātes pozīcijas (1/100): sankcijas un sodi, prēmijas un piemaksas administrācijā, neobligātas dotācijas komersantiem, biedrībām un pasākumiem, kā arī komandējumi un pārvaldes liekie tēriņi. Tās neietekmē valsts drošību, veselības aprūpi, pensijas vai skolas — bez šiem izdevumiem valsts var iztikt nekavējoties.'
-      : 'Šajā grupā (2–30/100) apkopoti atliekami un tirgū vai privāti finansējami valsts tēriņi: Rail Baltica megaprojekts, nozaru subsīdijas un granti (LIAA, SIF, VKKF, LAD), sabiedrisko mediju un kultūras/sporta pasākumu paplašināts finansējums, konsultācijas, reprezentācija un jauna būvniecība ārpus aizsardzības un medicīnas. Bez tiem var iztikt, jo valsts pamatfunkcijas turpina darboties.';
+      : 'Šajā grupā (1–30/100, ieskaitot Nekavējoties 1/100) apkopoti atliekami un tirgū vai privāti finansējami valsts tēriņi: sankcijas, prēmijas, komandējumi, Rail Baltica megaprojekts, nozaru subsīdijas un granti (LIAA, SIF, VKKF, LAD), sabiedrisko mediju un kultūras/sporta pasākumu paplašināts finansējums, konsultācijas, reprezentācija un jauna būvniecība ārpus aizsardzības un medicīnas. Bez tiem var iztikt, jo valsts pamatfunkcijas turpina darboties.';
 
     const body = document.getElementById('inspBody');
     body.scrollTop = 0;
 
     body.innerHTML = `
-      <div class="stat-card" style="border-color:${isUrgent ? 'rgba(185,28,28,0.65)' : 'rgba(239,68,68,0.55)'};background:rgba(220,38,38,0.08)">
+      <div class="stat-card" style="border-color:${isUrgent ? 'rgba(140,29,40,0.75)' : 'rgba(220,38,38,0.55)'};background:rgba(140,29,40,0.12)">
         <div class="stat-big mono" style="color:${isUrgent ? '#f87171' : '#ef4444'}">${fmtEur(totalBand)}</div>
         <div class="stat-subrow">
           <span><strong>${fmtPct(totalBand, T.root.value)}</strong> no skata</span>
-          <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '2–30/100'})</span>
+          <span><strong>${list.length}</strong> pozīcijas (${isUrgent ? '1/100' : '1–30/100'})</span>
         </div>
       </div>
 
@@ -2194,7 +2201,7 @@
       <div class="action-row">
         <button id="btnUrgSortVal" class="${state.urgentSort === 'value' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc summas (€)</button>
         ${!isUrgent
-          ? `<button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc vērtējuma (2→30)</button>`
+          ? `<button id="btnUrgSortScore" class="${state.urgentSort === 'score' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc vērtējuma (1→30)</button>`
           : `<button id="btnUrgSortName" class="${state.urgentSort === 'name' ? 'btn-primary' : 'btn-secondary'}" style="flex:1">Pēc nosaukuma (A–Z)</button>`}
       </div>
 
@@ -2251,7 +2258,8 @@
     document.querySelectorAll('.sc-chip').forEach(c => {
       const raw = c.dataset.tier;
       const t = raw === 'urgent' ? 'urgent' : +raw;
-      c.classList.toggle('selected', state.cutScenario && state.cutTierFilter === t);
+      const isSel = state.cutScenario && (state.cutTierFilter === t || (state.cutTierFilter === 0 && t === 'urgent'));
+      c.classList.toggle('selected', isSel);
     });
     document.getElementById('scClearFilter')?.classList.toggle('hidden', !state.cutScenario || state.cutTierFilter === null);
   }

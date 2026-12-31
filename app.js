@@ -2462,7 +2462,6 @@
       requestDraw();
     };
     document.getElementById('btnExportCsv').onclick = exportCurrentCsv;
-    document.getElementById('closeHint').onclick = () => document.getElementById('canvasHint').classList.add('hidden');
 
     // Top bar collapse / expand arrow for fullscreen viewing (mobile & desktop)
     const toggleChromeBtn = document.getElementById('toggleChrome');

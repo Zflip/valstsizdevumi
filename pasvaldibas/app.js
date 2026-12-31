@@ -2457,7 +2457,6 @@
     document.getElementById('zoomReadable').onclick = () => setReadableStartCam(true);
     document.getElementById('toggleNames').onclick = function () { state.showNames = !state.showNames; this.classList.toggle('active', state.showNames); requestDraw(); };
     document.getElementById('btnExportCsv').onclick = exportCurrentCsv;
-    document.getElementById('closeHint').onclick = () => document.getElementById('canvasHint').classList.add('hidden');
 
     const toggleChromeBtn = document.getElementById('toggleChrome');
     const chromeTopEl = document.getElementById('chromeTop');

@@ -1766,7 +1766,7 @@
           }).join('')}
           ${children.length > 120 ? `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:6px">... vēl ${children.length - 120} pozīcijas (redzamas Sankija diagrammā un CSV eksportā)</div>` : ''}
         </div>
-      </div>` : `<div class="stat-card" style="font-size:12px;color:var(--text-dim)">Šī ir visdetalizētākā pieejamā Valsts kases izdevumu gala pozīcija (0,01 € precizitāte).</div>`;
+      </div>` : '';
 
     const cutCardHtml = (state.cutScenario && node.cutScore != null) ? `
       <div class="cut-badge-card" style="border-color:${node.cutColor}">
@@ -2278,8 +2278,6 @@
     state.tree = tree;
     state.hoveredNode = null;
 
-    document.getElementById('kpiTotal').textContent = fmtEur(tree.root.value);
-    document.getElementById('kpiCounts').textContent = `${tree.totalNodes.toLocaleString('lv-LV')} mezgli · ${tree.totalLeaves.toLocaleString('lv-LV')} gala zari`;
     document.getElementById('minimapNodes').textContent = `${tree.cols.length} kol. · ${tree.totalLeaves.toLocaleString('lv-LV')} zari`;
 
     // Update continuous gradient spectrum bar (natural totals without artificial 50% cap)
